@@ -1,0 +1,122 @@
+BOT PUBLIC (nom provisoire : Poulpi)
+====================================
+
+Un bot Discord que n'importe quel serveur peut inviter. Il ne garde AUCUNE donnée :
+pas de base de données, rien d'écrit sur le disque. Il ne lit pas les messages des
+salons et ne demande aucun accès « privilégié » à Discord.
+
+Ce qu'il fait
+-------------
+Rôles à boutons
+  /roles panneau          un panneau où chacun prend ou rend un rôle (boutons ou menu,
+                          plusieurs rôles ou un seul à la fois)
+Embeds et annonces
+  /embed creer            un encart écrit dans un formulaire, avec une mention possible
+  /embed bouton           ajoute un bouton-lien sous un message du bot
+  clic droit sur un encart > Applications > Modifier l'embed
+Sondages et tirages
+  /sondage                un sondage Discord, jusqu'à 10 choix
+  /tirage liste           un tirage parmi des noms
+  /tirage vocal           un tirage parmi les personnes d'un salon vocal
+  /giveaway               un cadeau à gagner, on participe avec la réaction 🎉
+  clic droit sur un message > Applications > Tirer au sort (réactions)
+  clic droit sur un giveaway > Applications > Terminer le giveaway
+Images
+  /avatar  /banniere  /icone  /emoji     l'image en grand, avec les liens
+  /couleur                la fiche d'une couleur
+  /qr                     un QR code
+  clic droit sur un message > Applications > Citation en image
+  clic droit sur un membre > Applications > Avatar en grand
+Et aussi
+  /aide                   la liste, le lien pour ajouter le bot
+  /confidentialite        ce que le bot garde : rien
+
+Réservé au staff par défaut : /roles (Gérer les rôles), /embed, /giveaway et les
+tirages par réactions (Gérer les messages). Chaque serveur peut changer cela dans
+Paramètres du serveur > Intégrations.
+
+
+METTRE LE BOT EN LIGNE (une seule fois)
+---------------------------------------
+1. Créer l'application
+   https://discord.com/developers/applications > New Application > donne-lui son nom.
+   Onglet Bot : mets la photo de profil, puis « Reset Token » et copie le jeton.
+   Laisse les trois « Privileged Gateway Intents » ÉTEINTS : le bot n'en a pas besoin.
+   Laisse « Public Bot » allumé : c'est ce qui permet aux autres de l'inviter.
+
+2. Créer un nouveau serveur sur ton hébergeur (comme pour PalamaBot, en Node 18 ou plus)
+   et y envoyer :
+     index.js   config.js   package.json
+     le dossier commands   le dossier utils
+   Le dossier « outils » et le dossier « profil » ne servent pas sur l'hébergeur.
+
+3. Sur l'hébergeur, créer un fichier nommé  .env  à côté de index.js, avec une ligne :
+     TOKEN=le_jeton_copié_à_l'étape_1
+   (le fichier .env.exemple montre la forme ; ne mets jamais le jeton ailleurs)
+
+4. Démarrer. La console doit dire :
+     ✅ NomDuBot#1234 en ligne dans 0 serveur(s)
+     📮 18 commandes déclarées à Discord
+     🎨 Émojis : 17/17 en ligne (17 nouveau(x))
+     🪪 Fiche du bot complétée : description, mots-clés, bouton d'ajout
+   Les deux dernières lignes ne font leur travail qu'au premier démarrage : ensuite les
+   émojis sont retrouvés, et la fiche n'est plus touchée.
+
+5. Inviter le bot : dans Discord, tape /aide en message privé au bot, ou prends le lien
+   dans le portail (OAuth2 > URL Generator : bot + applications.commands). Le bouton
+   « M'ajouter à un serveur » de /aide donne le bon lien, avec les bonnes permissions.
+
+
+CHANGER LE NOM, LES COULEURS, LES LIENS
+---------------------------------------
+Tout est dans config.js : nom, devise, couleurs, lien du serveur d'aide et du site.
+Le nom du compte du bot, lui, se change dans le portail des développeurs.
+La photo de profil : profil\prompt-claude-design.txt contient le texte à donner à
+Claude Design pour la dessiner.
+
+
+SES ÉMOJIS
+----------
+Le bot a 17 émojis à lui, dessinés par son code (utils\emojis-dessins.js) dans le style
+du logo : aplats, deux tons, contour d'encre. Au démarrage il les envoie à Discord comme
+émojis de SON application : rien à déposer à la main, et il peut s'en servir dans tous
+les serveurs. Tant qu'ils ne sont pas en ligne, il écrit l'émoji standard à la place.
+Pour en redessiner un : changer son dessin, puis lui donner une version dans VERSIONS
+(utils\emojis.js), par exemple  ok: 'p2' . Au démarrage suivant le nouveau remplace
+l'ancien. Pour les voir : http://localhost:8651/__emojis.html (voir plus bas).
+
+
+SA FICHE PUBLIQUE
+-----------------
+Au démarrage, le bot remplit lui-même ce qui manque sur sa fiche (portail des
+développeurs) : la description, les mots-clés, et le bouton « Ajouter l'application » de
+son profil avec les bonnes permissions. Les textes sont dans config.js (profil). Ce qui
+est déjà écrit sur le portail n'est jamais remplacé.
+
+
+CE QU'IL FAUT SAVOIR
+--------------------
+- Giveaways : la minuterie vit en mémoire. Si le bot redémarre avant la fin, le
+  giveaway ne se termine plus tout seul : clic droit sur l'annonce > Applications >
+  Terminer le giveaway. Le même clic droit sur un giveaway fini tire un nouveau gagnant.
+- Rôles : le rôle du bot doit être placé AU-DESSUS des rôles qu'il distribue. Un panneau
+  refuse les rôles qui donnent des pouvoirs (administration, modération) : c'est voulu,
+  pour qu'un panneau ne donne jamais ces pouvoirs à tout le monde.
+- Images : la police Outfit voyage dans utils\polices-outfit.js. Les émojis standards
+  sont retirés des citations (la police ne les connaît pas).
+- Au-delà de 100 serveurs, Discord demande de faire vérifier le bot (pièce d'identité du
+  propriétaire). Comme le bot n'utilise aucun accès privilégié, il n'y a rien d'autre à
+  justifier. Il faudra une page « conditions » et une page « confidentialité » : le
+  texte de /confidentialite peut servir de base.
+- Rien n'a pu être lancé avec Node sur ce PC : le code est vérifié dans Chrome contre un
+  faux Discord (voir plus bas). Le premier démarrage sur l'hébergeur est le vrai essai.
+
+
+VÉRIFIER LE CODE APRÈS UNE MODIFICATION (sans Node)
+---------------------------------------------------
+1. Dans PowerShell, depuis le dossier « outils » :
+     powershell -ExecutionPolicy Bypass -File "..\..\Site gifnelio - outils\serveur-local.ps1" -Racine ".." -Essais "essais" -Port 8651
+2. Dans Git Bash, depuis le dossier « outils » :
+     bash verif.sh
+   La dernière ligne doit dire « 0 echec(s) ».
+3. Pour voir les images que le bot fabrique : http://localhost:8651/__apercu.html

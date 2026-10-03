@@ -1,0 +1,9 @@
+# Le jeton du bot : il ne quitte jamais l'hébergeur
+.env
+
+# Installé par npm sur l'hébergeur
+node_modules/
+package-lock.json
+
+# Écrit par outils/verif.sh à chaque vérification
+outils/essais/__fichiers.json
