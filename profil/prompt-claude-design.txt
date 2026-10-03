@@ -1,0 +1,37 @@
+PROMPT POUR CLAUDE DESIGN : la photo de profil du bot
+=====================================================
+(à copier tel quel ; change « Poulpi » si le bot prend un autre nom)
+
+Crée la photo de profil d'un bot Discord qui s'appelle « Poulpi ».
+
+SUJET
+Un petit poulpe mascotte vu de face, sympathique et très simple. Tête ronde en dôme, deux grands yeux ovales, un petit sourire. Six tentacules visibles, trois de chaque côté, qui partent sous la tête et s'enroulent vers l'extérieur. Il ne tient rien dans ses tentacules.
+
+FORMAT
+Carré de 1024 × 1024 px. Discord recadre l'image en rond : tout le poulpe doit tenir dans un cercle centré de 820 px de diamètre, et rien d'important ne doit toucher les coins.
+
+STYLE
+Illustration vectorielle en aplats de couleur uniquement. Aucun dégradé, aucune ombre floue, aucun effet 3D, aucun contour noir épais. Formes géométriques aux bords arrondis, lisibles même à 32 px. Aucun texte, aucune lettre, aucune étoile, aucun logo.
+
+COULEURS (uniquement celles-ci)
+- Fond : vert nuit #10201a, avec un grand disque un peu plus clair #172c21 derrière le poulpe.
+- Poulpe : corail #f0795a. Un croissant plus clair #f7a189 en haut à gauche de la tête pour la lumière. Le dessous des tentacules en corail foncé #d9634a.
+- Yeux : crème #ede6d6, pupilles vert nuit #10201a avec un petit point crème.
+- Sourire : vert nuit #10201a.
+- Deux ou trois petites bulles autour de lui : cercles vides, trait fin crème #ede6d6.
+
+AMBIANCE
+Propre, moderne et chaleureux, dans l'esprit d'une île tropicale la nuit. Mignon sans être enfantin.
+
+LIVRABLE
+Trois variantes côte à côte : (1) celle décrite, (2) le même poulpe qui fait un clin d'œil, (3) le même poulpe en vert palme #70af5c. Export en PNG 1024 × 1024 et en SVG.
+
+
+SI LE RÉSULTAT NE VA PAS
+- Un dégradé ou une ombre : « aplats uniquement, retire les dégradés et les ombres ».
+- Trop de détails : « simplifie, il doit rester lisible à 32 px ».
+- Coupé dans le rond de Discord : « réduis le poulpe pour qu'il tienne dans un cercle de 820 px ».
+
+OÙ METTRE L'IMAGE
+Portail des développeurs Discord > ton application > Bot > l'icône du bot.
+Les couleurs du bot (embeds, images) sont dans config.js : le corail #f0795a est déjà sa couleur.
