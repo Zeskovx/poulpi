@@ -1,0 +1,603 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>EN COURS</title>
+<!-- Vérification du bot public sans Node, dans Chrome :
+     1. chaque fichier .js est analysé (toute erreur de syntaxe sort) ;
+     2. chaque require pointe vers un fichier présent, chaque nom importé existe ;
+     3. le bot démarre contre un FAUX discord.js qui applique les règles du vrai, et
+        chaque commande est essayée sur un faux serveur.
+     La liste des fichiers vient de __fichiers.json (écrite par verif.sh). -->
+<body>
+<script type="module">
+import * as F from './__faux-discord.js';
+import { creerMonde, dernierTexte, derniere } from './__monde.js';
+
+const lignes = [];
+let ok = 0, ko = 0, etape = '';
+const verifier = (nom, vrai, detail) => { if (vrai) ok++; else { ko++; lignes.push(`ECHEC [${etape}] ${nom}${detail !== undefined ? ' : ' + String(detail).replace(/"/g, "'").slice(0, 300) : ''}`); } };
+const P = F.PermissionFlagsBits;
+
+try {
+  const fichiers = await (await fetch('/__fichiers.json')).json();
+  const sources = {};
+  await Promise.all(fichiers.map(async (f) => { sources[f] = await (await fetch('/' + f)).text(); }));
+
+  /* ─── 1. Syntaxe ─── */
+  etape = 'syntaxe';
+  const casses = [];
+  for (const f of fichiers) {
+    try { new Function('require', 'module', 'exports', '__dirname', '__filename', 'process', 'Buffer', sources[f]); }
+    catch (e) { casses.push(`${f} : ${e.message}`); }
+  }
+  verifier(`syntaxe des ${fichiers.length} fichiers`, casses.length === 0, casses.join(' ; '));
+
+  /* ─── 2. Imports ─── */
+  etape = 'imports';
+  const existe = new Set(fichiers);
+  const resoudre = (depuis, cible) => {
+    const base = depuis.split('/').slice(0, -1);
+    for (const morceau of cible.split('/')) { if (morceau === '.') continue; if (morceau === '..') base.pop(); else base.push(morceau); }
+    const chemin = base.join('/');
+    return [chemin, chemin + '.js', chemin + '/index.js'].find((c) => existe.has(c)) || null;
+  };
+  const exportsDe = (f) => {
+    const src = sources[f];
+    const noms = new Set();
+    const bloc = /module\.exports\s*=\s*\{([\s\S]*?)\n\};?/.exec(src) || /module\.exports\s*=\s*\{([^}]*)\}/.exec(src);
+    if (bloc) for (const m of bloc[1].matchAll(/(?:^|[{,\n])\s*(?:async\s+)?([A-Za-z_$][\w$]*)\s*(?=[:,(\n}]|$)/g)) noms.add(m[1]);
+    return { noms, lisible: Boolean(bloc) };
+  };
+  const manquants = [], introuvables = [], externes = new Set();
+  for (const f of fichiers) {
+    for (const m of sources[f].matchAll(/require\(\s*'([^']+)'\s*\)/g)) if (!m[1].startsWith('.')) externes.add(m[1]);
+    for (const m of sources[f].matchAll(/(?:const|let|var)\s+(\{[^}]*\}|[\w$]+)\s*=\s*require\(\s*'(\.{1,2}\/[^']+)'\s*\)/g)) {
+      const cible = resoudre(f, m[2]);
+      if (!cible) { introuvables.push(`${f} ➜ ${m[2]}`); continue; }
+      if (!m[1].startsWith('{')) continue;
+      const { noms, lisible } = exportsDe(cible);
+      if (!lisible) continue;
+      for (const n of m[1].slice(1, -1).split(',').map((x) => x.trim().split(':')[0].trim()).filter(Boolean)) if (!noms.has(n)) manquants.push(`${f} importe « ${n} » de ${cible}`);
+    }
+  }
+  verifier('chaque require relatif pointe vers un fichier présent', introuvables.length === 0, introuvables.join(' ; '));
+  verifier('chaque nom importé existe dans les exports visés', manquants.length === 0, manquants.join(' ; '));
+  const paquet = JSON.parse(await (await fetch('/package.json')).text());
+  const nonDeclares = [...externes].filter((n) => !n.startsWith('node:') && !paquet.dependencies[n]);
+  verifier('chaque bibliothèque utilisée est dans package.json', nonDeclares.length === 0, nonDeclares.join());
+  verifier('aucune base de données, aucune écriture sur le disque', !fichiers.some((f) => /mongoose|mongodb|sqlite|writeFile|appendFile|createWriteStream/.test(sources[f])), fichiers.filter((f) => /mongoose|mongodb|sqlite|writeFile|appendFile|createWriteStream/.test(sources[f])).join());
+  // Chaque nom pris à discord.js existe dans le faux (qui ne connaît que des noms réels)
+  const inconnus = [];
+  for (const f of fichiers) for (const m of sources[f].matchAll(/const\s+\{([^}]*)\}\s*=\s*require\('discord\.js'\)/g)) for (const n of m[1].split(',').map((x) => x.trim()).filter(Boolean)) if (!(n in F)) inconnus.push(`${f} : ${n}`);
+  verifier('chaque nom pris à discord.js est connu', inconnus.length === 0, inconnus.join(' ; '));
+
+  /* ─── 3. Le bot, pour de vrai ─── */
+  const appelsQr = [];
+  const images = [];
+  const toile = (l, h) => { const c = document.createElement('canvas'); c.width = l; c.height = h; c.toBuffer = () => c; return c; };
+  const sortie = { code: null };
+  const faireProcessus = (env) => ({ env, on() {}, exit(code) { sortie.code = code; throw new Error('SORTIE'); } });
+  const stubs = {
+    'discord.js': F,
+    '@napi-rs/canvas': { createCanvas: toile, loadImage: async () => { const c = toile(8, 8); c.getContext('2d').fillRect(0, 0, 8, 8); images.push(1); return c; }, GlobalFonts: { register: () => true } },
+    dotenv: { config: () => ({}) },
+    'node:crypto': { randomInt: (max) => Math.floor(Math.random() * max) },
+    'node:fs': { readdirSync: (d) => fichiers.filter((f) => f.startsWith(`${d}/`) && !f.slice(d.length + 1).includes('/')).map((f) => f.slice(d.length + 1)) },
+    'node:path': { join: (...p) => p.filter(Boolean).join('/').replace(/\/+/g, '/') },
+    'node:http': { createServer: () => ({ listen() {} }) },
+    qrcode: { toBuffer: async (texte, options) => { appelsQr.push({ texte, options }); return new Uint8Array([137, 80, 78, 71]); } },
+  };
+  let processus = faireProcessus({ TOKEN: 'jeton-d-essai' });
+  let charges = {};
+  function charger(chemin) {
+    if (charges[chemin]) return charges[chemin].exports;
+    const module = { exports: {} };
+    charges[chemin] = module;
+    const requerir = (nom) => {
+      if (stubs[nom]) return stubs[nom];
+      if (existe.has(nom)) return charger(nom);
+      if (!nom.startsWith('.')) throw new Error(`module externe non simulé : ${nom} (depuis ${chemin})`);
+      const cible = resoudre(chemin, nom);
+      if (!cible) throw new Error(`introuvable : ${nom} depuis ${chemin}`);
+      return charger(cible);
+    };
+    const dossier = chemin.split('/').slice(0, -1).join('/');
+    new Function('require', 'module', 'exports', '__dirname', '__filename', 'process', 'Buffer', sources[chemin])(requerir, module, module.exports, dossier, chemin, processus, { from: (x) => x });
+    return module.exports;
+  }
+
+  etape = 'démarrage';
+  const erreursConsole = [];
+  const consoleErreur = console.error;
+  console.error = (...a) => { erreursConsole.push(a.map(String).join(' ')); };
+  charger('index.js');
+  const client = F.Client.dernier;
+  verifier('aucune commande cassée au chargement', erreursConsole.length === 0, erreursConsole.join(' ; '));
+  verifier('aucun accès privilégié demandé à Discord', JSON.stringify(client.options.intents) === JSON.stringify([F.GatewayIntentBits.Guilds, F.GatewayIntentBits.GuildVoiceStates]), JSON.stringify(client.options.intents));
+  verifier('par défaut, aucune mention ne notifie', Array.isArray(client.options.allowedMentions.parse) && client.options.allowedMentions.parse.length === 0 && client.options.allowedMentions.repliedUser === false);
+  verifier('connexion avec le jeton du fichier .env', client.jeton === 'jeton-d-essai');
+  const monde = creerMonde(client);
+  await client.emettre(F.Events.ClientReady, client);
+
+  /* Les émojis du bot, dessinés et mis en ligne au démarrage */
+  etape = 'émojis';
+  const pause = (ms) => new Promise((fait) => setTimeout(fait, ms));
+  const EM = charger('utils/emojis.js');
+  for (let n = 0; n < 150 && client.emojisEnLigne.length < EM.CLES.length; n++) await pause(30);
+  verifier('17 émojis dessinés et mis en ligne', EM.CLES.length === 17 && client.emojisEnLigne.length === 17 && client.emojisEnLigne.every((e) => /^ico_[a-z]+_p1$/.test(e.name) && e.image.width === 128 && e.image.height === 128), client.emojisEnLigne.map((e) => e.name).join());
+  verifier('un émoji en ligne s\'écrit avec son code', /^<:ico_ok_p1:\d+>$/.test(EM.E('ok')) && /^<:ico_poulpi_p1:\d+>$/.test(EM.E('poulpi')) && EM.E('inconnu') === '', EM.E('ok'));
+  const pleins = client.emojisEnLigne.map((e) => { const d = e.image.getContext('2d').getImageData(0, 0, 128, 128).data; let n = 0; for (let k = 3; k < d.length; k += 4) if (d[k] > 200) n++; return n; });
+  verifier('chaque émoji est vraiment dessiné (ni vide, ni un carré plein)', pleins.every((n) => n > 2000 && n < 15000), pleins.join());
+  const coin = client.emojisEnLigne.map((e) => e.image.getContext('2d').getImageData(1, 1, 1, 1).data[3]);
+  verifier('fond transparent', coin.every((a) => a === 0), coin.join());
+  const relance = await EM.mettreEnLigne(client);
+  verifier('au démarrage suivant : rien n\'est renvoyé', relance.crees === 0 && relance.total === 17 && client.emojisEnLigne.length === 17, JSON.stringify(relance));
+  // Avant la mise en ligne, ou si un envoi échoue : l'émoji standard
+  const gardeEmojis = charges['utils/emojis.js'];
+  delete charges['utils/emojis.js'];
+  const EM2 = charger('utils/emojis.js');
+  verifier('avant la mise en ligne : l\'émoji standard', EM2.E('ok') === '✅' && EM2.E('fete') === '🎉' && EM2.E('poulpi') === '🐙');
+  const autre = new F.Client({});
+  autre.emojisRefuses = (nom) => nom.includes('_qr_');
+  const partiel = await EM2.mettreEnLigne(autre);
+  verifier('un envoi refusé : cet émoji garde le standard, les autres sont en ligne', partiel.total === 16 && partiel.prevus === 17 && EM2.E('qr') === '🔳' && /^<:ico_ok_p1:\d+>$/.test(EM2.E('ok')) && erreursConsole.some((t) => /ico_qr_p1 non mis en ligne/.test(t)), JSON.stringify(partiel));
+  erreursConsole.length = 0;
+  charges['utils/emojis.js'] = gardeEmojis;
+  F.Client.dernier = client;
+
+  /* La fiche publique du bot, complétée au démarrage */
+  etape = 'fiche du bot';
+  for (let n = 0; n < 100 && !client.corrections.length; n++) await pause(20);
+  const correction = client.corrections[0] || {};
+  const installe = correction.integration_types_config ? correction.integration_types_config['0'].oauth2_install_params : null;
+  verifier('description et mots-clés posés', /boîte à outils/.test(correction.description || '') && [...(correction.description || '')].length <= 400 && (correction.tags || []).length === 5, JSON.stringify(correction).slice(0, 250));
+  verifier('bouton d\'ajout : bot + commandes, les bonnes permissions, sans Administrateur', installe && installe.scopes.join() === 'bot,applications.commands' && Boolean(BigInt(installe.permissions) & P.ManageRoles) && Boolean(BigInt(installe.permissions) & P.SendPolls) && !(BigInt(installe.permissions) & P.Administrator), JSON.stringify(installe));
+  verifier('les autres réglages d\'installation sont gardés', correction.integration_types_config && '1' in correction.integration_types_config);
+  const App = charger('utils/application.js');
+  const second = await App.preparer(client);
+  verifier('fiche déjà remplie : rien n\'est renvoyé', second.modifie.length === 0 && client.corrections.length === 1 && second.public === true, JSON.stringify(second));
+  client.fiche.bot_public = false;
+  verifier('bot non public : signalé', (await App.preparer(client)).public === false);
+  client.fiche.bot_public = true;
+  client.fiche.description = 'Écrite à la main';
+  client.fiche.tags = [];
+  const tiers = await App.preparer(client);
+  verifier('une description écrite à la main n\'est pas remplacée', tiers.modifie.join() === 'mots-clés' && client.fiche.description === 'Écrite à la main' && client.fiche.tags.length === 5, JSON.stringify(tiers));
+
+  etape = 'démarrage';
+  const declarees = client.declarees || [];
+  const parType = (t) => declarees.filter((c) => c.type === t);
+  verifier('18 commandes déclarées (13 « / », 4 sur un message, 1 sur un membre)', declarees.length === 18 && parType(1).length === 13 && parType(3).length === 4 && parType(2).length === 1, declarees.map((c) => `${c.type}:${c.name}`).join(', '));
+  verifier('5 menus au plus par type (limite de Discord)', parType(2).length <= 5 && parType(3).length <= 5);
+  verifier('aucun nom en double', new Set(declarees.map((c) => `${c.type}:${c.name}`)).size === declarees.length);
+  verifier('les commandes attendues', ['aide', 'confidentialite', 'roles', 'embed', 'sondage', 'tirage', 'giveaway', 'avatar', 'banniere', 'icone', 'emoji', 'couleur', 'qr'].every((n) => parType(1).some((c) => c.name === n)), parType(1).map((c) => c.name).join());
+  const staffSeulement = Object.fromEntries(declarees.map((c) => [c.name, c.default_member_permissions]));
+  verifier('réservées au staff par défaut', staffSeulement.roles === String(P.ManageRoles) && staffSeulement.embed === String(P.ManageMessages) && staffSeulement.giveaway === String(P.ManageMessages) && staffSeulement["Modifier l'embed"] === String(P.ManageMessages) && staffSeulement['Tirer au sort (réactions)'] === String(P.ManageMessages) && staffSeulement['Terminer le giveaway'] === String(P.ManageMessages), JSON.stringify(staffSeulement));
+  verifier('ouvertes à tous', ['aide', 'sondage', 'tirage', 'avatar', 'couleur', 'qr', 'Citation en image', 'Avatar en grand'].every((n) => staffSeulement[n] == null));
+  verifier('statut affiché', client.presence && /\/aide · 1 serveur$/.test(client.presence.activities[0].state), client.presence && client.presence.activities[0].state);
+  // Sans jeton : un message clair et un arrêt, pas un plantage obscur
+  const gardes = charges; charges = {}; processus = faireProcessus({});
+  let arret = '';
+  try { charger('index.js'); } catch (e) { arret = e.message; }
+  verifier('sans jeton : arrêt propre avec un message', arret === 'SORTIE' && sortie.code === 1 && erreursConsole.some((t) => /jeton/.test(t)), `${arret} ${sortie.code}`);
+  charges = gardes; processus = faireProcessus({ TOKEN: 'jeton-d-essai' }); erreursConsole.length = 0;
+  F.Client.dernier = client;
+
+  /* Le serveur d'essai */
+  const R = {
+    bot: monde.role('Bot', 50, P.ManageRoles | P.ViewChannel | P.SendMessages | P.EmbedLinks | P.AttachFiles | P.AddReactions | P.ReadMessageHistory | P.SendPolls),
+    admin: monde.role('Admin', 60, P.Administrator),
+    haut: monde.role('Très haut', 55),
+    moyen: monde.role('Moyen', 45),
+    modo: monde.role('Modo', 40, P.ManageMessages | P.ManageRoles | P.MentionEveryone),
+    anim: monde.role('Animation', 30, P.ManageMessages),
+    boost: monde.role('Booster', 13, 0n, { managed: true }),
+    notif: monde.role('🔔 Annonces', 12, 0n, { mentionable: true }),
+    jeu: monde.role('🎮 Valorant', 11),
+    vip: monde.role('VIP', 10),
+    rouge: monde.role('Rouge', 9),
+    bleu: monde.role('Bleu', 8),
+    piege: monde.role('Kick', 7, P.KickMembers),
+  };
+  const moi = monde.membre(client.user.id, 'Bot', [R.bot], { bot: true });
+  monde.guild.members.me = moi;
+  const proprio = monde.membre('proprio', 'Patron', []);
+  const staff = monde.membre('1700000000000001001', 'Staff', [R.modo]);
+  const anim = monde.membre('1700000000000001002', 'Anim', [R.anim]);
+  const lea = monde.membre('1700000000000001003', 'Léa', []);
+  const tom = monde.membre('1700000000000001004', 'Tom', [], { surnom: 'Tom le Grand', avatarServeur: 'srv', avatar: 'a_anime' });
+  const musique = monde.membre('1700000000000001005', 'Musique', [], { bot: true });
+  const general = monde.salon('général');
+  const prive = monde.salon('privé', { retire: (m) => (m.id === client.user.id ? P.ViewChannel | P.SendMessages : 0n) });
+  const vocal = monde.salon('Vocal', { type: 2, texte: false });
+  const I = (o) => monde.interaction({ salon: general, ...o });
+  const lancer = async (i) => { await client.emettre(F.Events.InteractionCreate, i); return i; };
+  const texte = dernierTexte;
+  const dernierEnvoi = () => [...monde.journal].reverse().find((x) => x[0] === 'send');
+  const message = (id) => general._messages.get(id);
+
+  /* ─── L'aiguillage ─── */
+  etape = 'aiguillage';
+  let i = await lancer(I({ membre: lea, nom: 'aide' }));
+  let r = derniere(i);
+  verifier('/aide : en privé, un encart et trois liens', r.prive && r.charge.embeds.length === 1 && r.charge.components[0].components.length === 3 && r.charge.components[0].components.every((c) => c.style === 5), JSON.stringify(r.charge.components));
+  verifier('/aide : lien d\'invitation avec les bonnes permissions', /client_id=1500000000000000001&scope=bot\+applications\.commands&permissions=\d+$/.test(r.charge.components[0].components[0].url) && (BigInt(r.charge.components[0].components[0].url.split('permissions=')[1]) & P.ManageRoles) && !(BigInt(r.charge.components[0].components[0].url.split('permissions=')[1]) & P.Administrator), r.charge.components[0].components[0].url);
+  verifier('/aide : la photo de profil du bot en vignette', /avatars\/1500000000000000001\/logo\.webp\?size=256$/.test(r.charge.embeds[0].thumbnail.url), JSON.stringify(r.charge.embeds[0].thumbnail));
+  verifier('/aide : les émojis du bot dans les titres et sur le bouton d\'ajout', r.charge.embeds[0].fields[0].name === `${EM.E('roles')} Rôles à boutons` && r.charge.embeds[0].fields[4].name === `${EM.E('cadenas')} Vie privée` && r.charge.components[0].components[0].emoji.name === 'ico_poulpi_p1' && /^\d+$/.test(r.charge.components[0].components[0].emoji.id), JSON.stringify(r.charge.components[0].components[0]));
+  verifier('/aide : commandes cliquables', /<\/roles panneau:\d+>/.test(r.charge.embeds[0].fields[0].value) && /<\/tirage vocal:\d+>/.test(r.charge.embeds[0].fields[2].value), r.charge.embeds[0].fields[0].value);
+  i = await lancer(I({ membre: lea, nom: 'confidentialite' }));
+  verifier('/confidentialite : en privé', derniere(i).prive && /Aucune base de données/.test(derniere(i).charge.embeds[0].description));
+  i = await lancer(I({ membre: lea, nom: 'inconnue' }));
+  verifier('commande inconnue : refus poli', /n'existe plus/.test(texte(i)) && derniere(i).prive, texte(i));
+  i = await lancer(I({ membre: lea, customId: 'vieux:1', message: { components: [], content: '' } }));
+  verifier('bouton inconnu : refus poli', /plus pris en charge/.test(texte(i)), texte(i));
+
+  /* ─── Les réponses ─── */
+  etape = 'réponses';
+  const Rep = charger('utils/reponses.js');
+  i = I({ membre: lea, nom: 'x' });
+  await Rep.patienterEnPrive(i);
+  verifier('discord.js 14.16 : attente privée avec « ephemeral »', i.reponses[0].options.ephemeral === true && i.reponses[0].options.flags === undefined, JSON.stringify(i.reponses[0].options));
+  await Rep.direEnPrive(i, 'un');
+  await Rep.direEnPrive(i, 'deux');
+  verifier('après une attente : editReply, puis followUp privé', i.reponses[1].sorte === 'editReply' && i.reponses[2].sorte === 'followUp' && i.reponses[2].prive, i.reponses.map((x) => x.sorte).join());
+  i = I({ membre: lea, customId: 'a:b', message: { components: [], content: 'panneau' } });
+  await Rep.accuserLeClic(i);
+  await Rep.direEnPrive(i, 'fait');
+  verifier('après un clic : le message cliqué n\'est pas touché, la suite est privée', i.reponses[0].sorte === 'deferUpdate' && i.reponses[1].sorte === 'followUp' && i.reponses[1].prive, i.reponses.map((x) => x.sorte).join());
+  const avant = stubs['discord.js'];
+  stubs['discord.js'] = { ...F, version: '14.19.0' };
+  delete charges['utils/reponses.js'];
+  const Rep19 = charger('utils/reponses.js');
+  i = I({ membre: lea, nom: 'x' });
+  await Rep19.patienterEnPrive(i);
+  verifier('discord.js 14.17 et après : attente privée avec « flags »', i.reponses[0].options.flags === 64 && !('ephemeral' in i.reponses[0].options), JSON.stringify(i.reponses[0].options));
+  stubs['discord.js'] = avant;
+  delete charges['utils/reponses.js'];
+  verifier('erreurs traduites', /permission/.test(Rep.expliquer({ code: 50013 })) && /accès/.test(Rep.expliquer({ code: 50001 })) && Rep.expliquer({}, 'x') === 'x');
+
+  /* ─── Les rôles à boutons ─── */
+  etape = 'rôles';
+  const Roles = charger('commands/roles.js');
+  verifier('rôle normal : accepté', Roles.refusDuRole(R.vip, staff) === '');
+  verifier('@everyone, géré, puissant, trop haut : refusés', [monde.everyone, R.boost, R.piege, R.admin, R.haut].every((x) => Roles.refusDuRole(x, proprio) !== ''), [monde.everyone, R.boost, R.piege, R.admin, R.haut].map((x) => Roles.refusDuRole(x, proprio) ? 1 : 0).join());
+  verifier('rôle au-dessus de celui qui pose le panneau : refusé pour lui, pas pour le propriétaire', /au niveau de ton rôle/.test(Roles.refusDuRole(R.moyen, staff)) && Roles.refusDuRole(R.moyen, proprio) === '', Roles.refusDuRole(R.moyen, staff));
+  i = await lancer(I({ membre: lea, nom: 'roles', sous: 'panneau', options: { titre: 'T', role1: R.vip } }));
+  verifier('sans « Gérer les rôles » : refusé', /Gérer les rôles/.test(texte(i)) && !dernierEnvoi(), texte(i));
+  i = await lancer(I({ membre: staff, nom: 'roles', sous: 'panneau', options: { titre: 'Tes jeux', role1: R.jeu, role2: R.vip, role3: R.admin, role4: R.jeu, role5: R.boost, role6: R.notif } }));
+  let envoi = dernierEnvoi();
+  verifier('panneau posé : 3 boutons, les rôles dangereux laissés de côté', envoi && envoi[2].components.length === 1 && envoi[2].components[0].components.map((c) => c.custom_id).join() === [R.jeu, R.vip, R.notif].map((x) => `role:p:${x.id}`).join(), envoi && JSON.stringify(envoi[2].components));
+  verifier('libellés : le nom du rôle', envoi[2].components[0].components.map((c) => c.label).join() === '🎮 Valorant,VIP,🔔 Annonces');
+  verifier('confirmation privée, avec les rôles refusés expliqués', /3 rôles/.test(texte(i)) && /Admin/.test(texte(i)) && /Booster/.test(texte(i)) && derniere(i).prive, texte(i));
+  const panneau = message(envoi[3]);
+  i = await lancer(I({ membre: lea, customId: `role:p:${R.jeu.id}`, message: panneau }));
+  verifier('clic : rôle ajouté, dit en privé', lea.roles.cache.has(R.jeu.id) && /ajouté/.test(texte(i)) && derniere(i).prive && i.reponses[0].sorte === 'deferUpdate', texte(i));
+  i = await lancer(I({ membre: lea, customId: `role:p:${R.vip.id}`, message: panneau }));
+  verifier('plusieurs rôles : le second s\'ajoute', lea.roles.cache.has(R.jeu.id) && lea.roles.cache.has(R.vip.id));
+  i = await lancer(I({ membre: lea, customId: `role:p:${R.jeu.id}`, message: panneau }));
+  verifier('second clic : rôle retiré', !lea.roles.cache.has(R.jeu.id) && /retiré/.test(texte(i)), texte(i));
+  // Douze rôles : trois rangées, pas plus de dix
+  i = await lancer(I({ membre: proprio, nom: 'roles', sous: 'panneau', options: { titre: 'Couleurs', mode: 'u', couleur: '#ff0000', texte: 'Une seule couleur.', role1: R.rouge, role2: R.bleu, role3: R.vip, role4: R.jeu, role5: R.notif, role6: R.moyen } }));
+  envoi = dernierEnvoi();
+  verifier('six rôles : deux rangées, couleur et texte choisis', envoi[2].components.length === 2 && envoi[2].components[0].components.length === 5 && envoi[2].components[1].components.length === 1 && envoi[2].embeds[0].color === 0xff0000 && envoi[2].embeds[0].description === 'Une seule couleur.' && envoi[2].components[0].components[0].custom_id === `role:u:${R.rouge.id}`, JSON.stringify(envoi[2].components.map((x) => x.components.length)));
+  const unique = message(envoi[3]);
+  await lancer(I({ membre: tom, customId: `role:u:${R.rouge.id}`, message: unique }));
+  i = await lancer(I({ membre: tom, customId: `role:u:${R.bleu.id}`, message: unique }));
+  verifier('un seul à la fois : le bleu remplace le rouge', tom.roles.cache.has(R.bleu.id) && !tom.roles.cache.has(R.rouge.id) && /Rendu : Rouge/.test(texte(i)), texte(i));
+  // Un rôle devenu dangereux après la pose du panneau n'est plus donné
+  R.vip.permissions = new F.PermissionsBitField(P.BanMembers);
+  i = await lancer(I({ membre: anim, customId: `role:p:${R.vip.id}`, message: panneau }));
+  verifier('rôle devenu dangereux : plus donné', !anim.roles.cache.has(R.vip.id) && /pouvoirs/.test(texte(i)), texte(i));
+  R.vip.permissions = new F.PermissionsBitField(0n);
+  i = await lancer(I({ membre: anim, customId: 'role:p:999', message: panneau }));
+  verifier('rôle supprimé : message clair', /n'existe plus/.test(texte(i)), texte(i));
+  // Le menu déroulant
+  i = await lancer(I({ membre: staff, nom: 'roles', sous: 'panneau', options: { titre: 'Menu', forme: 'menu', role1: R.jeu, role2: R.notif, role3: R.rouge } }));
+  envoi = dernierEnvoi();
+  const menu = message(envoi[3]);
+  verifier('menu : trois lignes, jusqu\'à trois choix', envoi[2].components[0].components[0].type === 3 && envoi[2].components[0].components[0].custom_id === 'rolemenu:p' && envoi[2].components[0].components[0].options.length === 3 && envoi[2].components[0].components[0].max_values === 3 && envoi[2].components[0].components[0].min_values === 0, JSON.stringify(envoi[2].components[0].components[0]));
+  i = await lancer(I({ membre: anim, customId: 'rolemenu:p', values: [R.jeu.id, R.notif.id], message: menu }));
+  verifier('menu : les rôles choisis sont ajoutés, le menu est vidé', anim.roles.cache.has(R.jeu.id) && anim.roles.cache.has(R.notif.id) && i.reponses[0].sorte === 'update' && /Ajouté/.test(texte(i)), texte(i));
+  i = await lancer(I({ membre: anim, customId: 'rolemenu:p', values: [R.jeu.id], message: menu }));
+  verifier('menu : rechoisir un rôle le rend, les autres restent', !anim.roles.cache.has(R.jeu.id) && anim.roles.cache.has(R.notif.id) && /Rendu/.test(texte(i)), texte(i));
+  i = await lancer(I({ membre: staff, nom: 'roles', sous: 'panneau', options: { titre: 'Un', forme: 'menu', mode: 'u', role1: R.rouge, role2: R.bleu } }));
+  const menuUn = message(dernierEnvoi()[3]);
+  verifier('menu « un seul » : un choix au plus', dernierEnvoi()[2].components[0].components[0].max_values === 1 && dernierEnvoi()[2].components[0].components[0].custom_id === 'rolemenu:u');
+  await lancer(I({ membre: tom, customId: 'rolemenu:u', values: [R.rouge.id], message: menuUn }));
+  verifier('menu « un seul » : le rouge remplace le bleu', tom.roles.cache.has(R.rouge.id) && !tom.roles.cache.has(R.bleu.id));
+  await lancer(I({ membre: tom, customId: 'rolemenu:u', values: [], message: menuUn }));
+  verifier('menu « un seul » : ne rien choisir rend le rôle', !tom.roles.cache.has(R.rouge.id));
+  // Le bot sans la permission, ou sans le droit d'écrire
+  R.bot.permissions = new F.PermissionsBitField(P.ViewChannel | P.SendMessages | P.EmbedLinks);
+  i = await lancer(I({ membre: staff, nom: 'roles', sous: 'panneau', options: { titre: 'T', role1: R.jeu } }));
+  verifier('bot sans « Gérer les rôles » : dit clairement', /Il me manque la permission « Gérer les rôles »/.test(texte(i)), texte(i));
+  R.bot.permissions = new F.PermissionsBitField(P.ManageRoles | P.ViewChannel | P.SendMessages | P.EmbedLinks | P.AttachFiles | P.AddReactions | P.ReadMessageHistory | P.SendPolls);
+  i = await lancer(monde.interaction({ membre: staff, salon: prive, nom: 'roles', sous: 'panneau', options: { titre: 'T', role1: R.jeu } }));
+  verifier('salon où le bot ne peut pas écrire : dit clairement', /Je ne peux pas écrire ici/.test(texte(i)), texte(i));
+  i = await lancer(monde.interaction({ membre: lea, salon: general, nom: 'roles', sous: 'panneau', options: { titre: 'T', role1: R.jeu }, horsServeur: true }));
+  verifier('hors serveur : refus poli', /dans un serveur/.test(texte(i)), texte(i));
+
+  /* ─── Les encarts ─── */
+  etape = 'embeds';
+  const Embed = charger('commands/embed.js');
+  i = await lancer(I({ membre: lea, nom: 'embed', sous: 'creer' }));
+  verifier('sans « Gérer les messages » : refusé', /Gérer les messages/.test(texte(i)), texte(i));
+  i = await lancer(I({ membre: staff, nom: 'embed', sous: 'creer', options: { mention: R.notif } }));
+  const formulaire = i.reponses[0].modal;
+  verifier('formulaire ouvert : cinq champs, salon et rôle dans son identifiant', i.reponses[0].sorte === 'showModal' && formulaire.components.length === 5 && formulaire.custom_id === `embed:creer:${general.id}:${R.notif.id}`, JSON.stringify(formulaire).slice(0, 200));
+  const champs = { titre: 'Mise à jour', texte: 'Le serveur **change**.', couleur: '#70af5c', image: 'https://exemple.fr/a.png', pied: 'Équipe' };
+  i = await lancer(I({ membre: staff, customId: formulaire.custom_id, champs }));
+  envoi = dernierEnvoi();
+  verifier('encart posté avec tout', envoi[2].embeds[0].title === 'Mise à jour' && envoi[2].embeds[0].color === 0x70af5c && envoi[2].embeds[0].image.url === 'https://exemple.fr/a.png' && envoi[2].embeds[0].footer.text === 'Équipe', JSON.stringify(envoi[2].embeds[0]));
+  verifier('mention du rôle : notifiée, elle seule', envoi[2].content === `<@&${R.notif.id}>` && JSON.stringify(envoi[2].allowedMentions) === JSON.stringify({ roles: [R.notif.id] }), JSON.stringify(envoi[2].allowedMentions));
+  verifier('confirmation privée avec le lien du message', /Encart posté : https:\/\/discord\.com\/channels\//.test(texte(i)) && derniere(i).prive, texte(i));
+  const encart = message(envoi[3]);
+  i = await lancer(I({ membre: anim, customId: `embed:creer:${general.id}:${R.vip.id}`, champs }));
+  verifier('rôle non mentionnable sans le droit : posté sans mention', dernierEnvoi()[2].content === undefined && /Sans mention/.test(texte(i)), texte(i));
+  i = await lancer(I({ membre: anim, customId: `embed:creer:${general.id}:${monde.guild.id}`, champs }));
+  verifier('@everyone sans le droit : posté sans mention', dernierEnvoi()[2].content === undefined && /Mentionner @everyone/.test(texte(i)), texte(i));
+  i = await lancer(I({ membre: staff, customId: `embed:creer:${general.id}:${monde.guild.id}`, champs }));
+  verifier('@everyone avec le droit : notifié', dernierEnvoi()[2].content === '@everyone' && JSON.stringify(dernierEnvoi()[2].allowedMentions) === JSON.stringify({ parse: ['everyone'] }));
+  const nombre = monde.journal.filter((x) => x[0] === 'send').length;
+  i = await lancer(I({ membre: staff, customId: `embed:creer:${general.id}:0`, champs: { ...champs, couleur: 'rouge' } }));
+  verifier('couleur mal écrite : expliquée, rien posté', /six caractères/.test(texte(i)) && monde.journal.filter((x) => x[0] === 'send').length === nombre, texte(i));
+  i = await lancer(I({ membre: staff, customId: `embed:creer:${general.id}:0`, champs: { ...champs, image: 'pas un lien' } }));
+  verifier('image sans https : expliquée', /https/.test(texte(i)), texte(i));
+  i = await lancer(I({ membre: staff, customId: `embed:creer:${general.id}:0`, champs: {} }));
+  verifier('formulaire vide : expliqué', /au moins un titre/.test(texte(i)), texte(i));
+  i = await lancer(I({ membre: staff, customId: `embed:creer:${prive.id}:0`, champs }));
+  verifier('salon fermé au bot : expliqué', /Je ne peux pas écrire/.test(texte(i)), texte(i));
+  // Modifier
+  i = await lancer(I({ membre: staff, type: 3, nom: "Modifier l'embed", cible: encart }));
+  const modif = i.reponses[0].modal;
+  verifier('modifier : formulaire déjà rempli', modif.custom_id === `embed:modifier:${general.id}:${encart.id}` && modif.components[0].components[0].value === 'Mise à jour' && modif.components[2].components[0].value === '#70af5c' && modif.components[4].components[0].value === 'Équipe', JSON.stringify(modif.components.map((x) => x.components[0].value)));
+  i = await lancer(I({ membre: staff, customId: modif.custom_id, champs: { titre: 'Nouveau titre', texte: '', couleur: '', image: '', pied: '' } }));
+  verifier('modifié : titre changé, le reste vidé, la couleur gardée', encart.embeds[0].title === 'Nouveau titre' && encart.embeds[0].description === undefined && encart.embeds[0].image === undefined && encart.embeds[0].footer === undefined && encart.embeds[0].color === 0x70af5c && /Encart modifié/.test(texte(i)), JSON.stringify(encart.embeds[0]));
+  const dAutrui = monde.poster(general, lea.id, { content: 'bonjour', embeds: [{ title: 'x' }] });
+  i = await lancer(I({ membre: staff, type: 3, nom: "Modifier l'embed", cible: dAutrui }));
+  verifier('message de quelqu\'un d\'autre : refusé', /mes propres encarts/.test(texte(i)), texte(i));
+  i = await lancer(I({ membre: staff, type: 3, nom: "Modifier l'embed", cible: panneau }));
+  verifier('un panneau de rôles se modifie aussi', i.reponses[0].sorte === 'showModal');
+  await lancer(I({ membre: staff, customId: i.reponses[0].modal.custom_id, champs: { titre: 'Jeux', texte: 'Choisis.', couleur: '', image: '', pied: '' } }));
+  verifier('…et garde ses boutons', panneau.embeds[0].title === 'Jeux' && panneau.components[0].components.length === 3);
+  // Le bouton-lien
+  i = await lancer(I({ membre: staff, nom: 'embed', sous: 'bouton', options: { message: encart.url, texte: 'Le site', lien: 'https://gifnelio.netlify.app/' } }));
+  verifier('bouton-lien ajouté', encart.components.length === 1 && encart.components[0].components[0].url === 'https://gifnelio.netlify.app/' && encart.components[0].components[0].style === 5 && /Bouton ajouté/.test(texte(i)), texte(i));
+  await lancer(I({ membre: staff, nom: 'embed', sous: 'bouton', options: { message: encart.id, texte: 'Discord', lien: 'https://discord.gg/abc' } }));
+  verifier('second bouton : même rangée (identifiant seul accepté)', encart.components.length === 1 && encart.components[0].components.length === 2);
+  await lancer(I({ membre: staff, nom: 'embed', sous: 'bouton', options: { message: panneau.url, texte: 'Règlement', lien: 'https://exemple.fr' } }));
+  verifier('sous un panneau : nouvelle rangée, les rôles intacts', panneau.components.length === 2 && panneau.components[0].components.length === 3 && panneau.components[0].components[0].customId === `role:p:${R.jeu.id}` && panneau.components[1].components[0].url === 'https://exemple.fr', JSON.stringify(panneau.components));
+  // Un clic sur un rôle marche toujours après ces modifications
+  i = await lancer(I({ membre: proprio, customId: `role:p:${R.jeu.id}`, message: panneau }));
+  verifier('le panneau modifié donne toujours ses rôles', proprio.roles.cache.has(R.jeu.id), texte(i));
+  i = await lancer(I({ membre: staff, nom: 'embed', sous: 'bouton', options: { message: encart.url, texte: 'x', lien: 'javascript:alert(1)' } }));
+  verifier('lien qui n\'est pas https : refusé', /https/.test(texte(i)) && encart.components[0].components.length === 2, texte(i));
+  i = await lancer(I({ membre: staff, nom: 'embed', sous: 'bouton', options: { message: dAutrui.url, texte: 'x', lien: 'https://exemple.fr' } }));
+  verifier('message d\'un autre : refusé', /mes propres messages/.test(texte(i)), texte(i));
+  i = await lancer(I({ membre: staff, nom: 'embed', sous: 'bouton', options: { message: 'https://discord.com/channels/1/2/1700000000000009999', texte: 'x', lien: 'https://exemple.fr' } }));
+  verifier('lien d\'un autre serveur : refusé', /lien du message/.test(texte(i)), texte(i));
+  verifier('encart : un lien mal formé est refusé sans planter', /pas valable/.test(Embed.encart((id) => ({ titre: 't', image: 'https://%%%' }[id] || '')).erreur || '') && /https/.test(Embed.encart((id) => ({ titre: 't', image: 'https://' }[id] || '')).erreur || ''), JSON.stringify(Embed.encart((id) => ({ titre: 't', image: 'https://%%%' }[id] || ''))));
+
+  /* ─── Le sondage ─── */
+  etape = 'sondage';
+  i = await lancer(I({ membre: lea, nom: 'sondage', options: { question: 'Quel jeu ce soir ?', choix1: 'Valorant', choix2: 'Fortnite', choix3: 'Valorant', choix4: ' ', duree: 4, plusieurs: true } }));
+  r = derniere(i);
+  verifier('sondage lancé : doublons et vides retirés', r.sorte === 'reply' && !r.prive && r.charge.poll.answers.map((a) => a.text).join() === 'Valorant,Fortnite' && r.charge.poll.duration === 4 && r.charge.poll.allowMultiselect === true && r.charge.poll.question.text === 'Quel jeu ce soir ?', JSON.stringify(r.charge.poll));
+  i = await lancer(I({ membre: lea, nom: 'sondage', options: { question: 'Q', choix1: 'A', choix2: 'B' } }));
+  verifier('par défaut : un jour, un seul choix', derniere(i).charge.poll.duration === 24 && derniere(i).charge.poll.allowMultiselect === false);
+  i = await lancer(I({ membre: lea, nom: 'sondage', options: { question: 'Q', choix1: 'A', choix2: 'A ', choix3: ' A' } }));
+  verifier('deux choix identiques : refusé', /deux choix différents/.test(texte(i)) && !derniere(i).charge.poll, texte(i));
+  monde.everyone.permissions = new F.PermissionsBitField(P.ViewChannel | P.SendMessages);
+  i = await lancer(I({ membre: lea, nom: 'sondage', options: { question: 'Q', choix1: 'A', choix2: 'B' } }));
+  verifier('sans le droit de créer des sondages : refusé', /Créer des sondages/.test(texte(i)) && !derniere(i).charge.poll, texte(i));
+  monde.everyone.permissions = new F.PermissionsBitField(P.ViewChannel | P.SendMessages | P.SendPolls | P.ReadMessageHistory);
+
+  /* ─── Les tirages ─── */
+  etape = 'tirages';
+  const Hasard = charger('utils/hasard.js');
+  const tires = Hasard.tirer(['a', 'b', 'c', 'd'], 3);
+  verifier('tirer : trois gagnants distincts', tires.length === 3 && new Set(tires).size === 3 && Hasard.tirer(['a'], 5).length === 1 && Hasard.tirer([], 2).length === 0);
+  const comptes = {};
+  for (let n = 0; n < 4000; n++) { const [g] = Hasard.tirer(['a', 'b', 'c', 'd'], 1); comptes[g] = (comptes[g] || 0) + 1; }
+  verifier('tirer : chacun a sa chance', Object.values(comptes).length === 4 && Object.values(comptes).every((n) => n > 800 && n < 1200), JSON.stringify(comptes));
+  verifier('pause entre deux images', Hasard.attente('u1', 'essai', 5000) === 0 && Hasard.attente('u1', 'essai', 5000) > 0 && Hasard.attente('u2', 'essai', 5000) === 0);
+  i = await lancer(I({ membre: lea, nom: 'tirage', sous: 'liste', options: { noms: 'Léa, Tom; Inès, léa , [piège](https://mal.fr)', gagnants: 10, titre: '**Gros** lot' } }));
+  r = derniere(i);
+  verifier('tirage dans une liste : 4 noms sans doublon, tous tirés', !r.prive && r.charge.embeds[0].footer.text === 'Parmi 4 noms' && r.charge.embeds[0].description.split('\n').length === 4, JSON.stringify(r.charge.embeds[0]));
+  verifier('un lien déguisé reste du texte', r.charge.embeds[0].description.includes('\\[piège\\]\\(https://mal.fr\\)') && r.charge.embeds[0].title === `${EM.E('de')} \\*\\*Gros\\*\\* lot`, `${r.charge.embeds[0].title} ${r.charge.embeds[0].description}`);
+  i = await lancer(I({ membre: lea, nom: 'tirage', sous: 'liste', options: { noms: 'Seul' } }));
+  verifier('un seul nom : refusé', /au moins deux noms/.test(texte(i)), texte(i));
+  // En vocal
+  i = await lancer(I({ membre: lea, nom: 'tirage', sous: 'vocal' }));
+  verifier('vocal sans y être : expliqué', /Rejoins un salon vocal/.test(texte(i)), texte(i));
+  for (const m of [lea, tom, musique]) { m.voice.channelId = vocal.id; monde.guild.voiceStates.cache.set(m.id, { id: m.id, channelId: vocal.id }); }
+  let gagnesBot = 0;
+  for (let n = 0; n < 30; n++) {
+    i = await lancer(I({ membre: lea, nom: 'tirage', sous: 'vocal', options: { gagnants: 2 } }));
+    r = i.reponses.find((x) => x.sorte === 'editReply');
+    const rappel = i.reponses.find((x) => x.sorte === 'followUp');
+    if (!rappel || rappel.prive || rappel.charge.allowedMentions.users.includes(musique.id) || rappel.charge.allowedMentions.users.length !== 2 || r.charge.embeds[0].description.includes(musique.id)) gagnesBot++;
+  }
+  verifier('vocal : deux gagnants prévenus par un message à part, jamais le bot de musique', gagnesBot === 0 && /Vocal/.test(r.charge.embeds[0].footer.text) && r.charge.allowedMentions === undefined, `${gagnesBot} ${JSON.stringify(r.charge.embeds[0])}`);
+  i = await lancer(I({ membre: staff, nom: 'tirage', sous: 'vocal', options: { salon: general } }));
+  verifier('salon vide : expliqué', /personne dans/.test(texte(i)), texte(i));
+  // Par les réactions
+  const annonce = monde.poster(general, lea.id, { content: 'Réagissez !' });
+  i = await lancer(I({ membre: staff, type: 3, nom: 'Tirer au sort (réactions)', cible: annonce }));
+  verifier('aucune réaction : expliqué', /Personne n'a réagi/.test(texte(i)), texte(i));
+  const reacteurs = Array.from({ length: 230 }, (_, n) => ({ id: String(1800000000000000000n + BigInt(n)), bot: false }));
+  monde.reagir(annonce, '👍', [...reacteurs.slice(0, 200), { id: musique.id, bot: true }]);
+  monde.reagir(annonce, '🔥', reacteurs.slice(150));
+  i = await lancer(I({ membre: staff, type: 3, nom: 'Tirer au sort (réactions)', cible: annonce }));
+  r = i.reponses.find((x) => x.sorte === 'editReply');
+  const gagnant1 = (/Gagnant : <@(\d+)>/.exec(r.charge.content) || [])[1];
+  const rappel1 = i.reponses.find((x) => x.sorte === 'followUp');
+  verifier('réactions : 230 personnes comptées une fois (plusieurs pages, deux réactions), sans le bot', /parmi \*\*230 personnes\*\*/.test(r.charge.content) && reacteurs.some((u) => u.id === gagnant1), r.charge.content);
+  verifier('le gagnant est prévenu par un message à part (une réponse complétée ne notifie pas)', rappel1 && !rappel1.prive && rappel1.charge.content === `${EM.E('fete')} <@${gagnant1}>` && JSON.stringify(rappel1.charge.allowedMentions) === JSON.stringify({ users: [gagnant1] }), rappel1 && JSON.stringify(rappel1.charge));
+  verifier('bouton « Tirer un autre gagnant »', r.charge.components[0].components[0].custom_id === `retirage:${general.id}:${annonce.id}`);
+  const resultat = { content: r.charge.content, components: [] };
+  i = await lancer(I({ membre: lea, customId: `retirage:${general.id}:${annonce.id}`, message: resultat }));
+  verifier('autre gagnant : réservé au staff', /Seul le staff/.test(texte(i)), texte(i));
+  i = await lancer(I({ membre: staff, customId: `retirage:${general.id}:${annonce.id}`, message: resultat }));
+  const suite = i.reponses.find((x) => x.sorte === 'followUp');
+  const gagnant2 = (/Nouveau gagnant : <@(\d+)>/.exec(suite ? suite.charge.content : '') || [])[1];
+  verifier('autre gagnant : différent du premier, annoncé et noté dans le message', gagnant2 && gagnant2 !== gagnant1 && resultat.content.includes(`Puis : <@${gagnant2}>`) && !suite.prive, suite && suite.charge.content);
+  const duo = monde.poster(general, lea.id, { content: 'Deux' });
+  monde.reagir(duo, '👍', [{ id: lea.id, bot: false }, { id: musique.id, bot: true }]);
+  i = await lancer(I({ membre: staff, type: 3, nom: 'Tirer au sort (réactions)', cible: duo }));
+  const seul = i.reponses.find((x) => x.sorte === 'editReply');
+  verifier('une seule personne : pas de bouton pour retirer', seul.charge.components.length === 0 && seul.charge.content.includes(`<@${lea.id}>`), JSON.stringify(seul.charge));
+
+  /* ─── Le giveaway ─── */
+  etape = 'giveaway';
+  const Giveaway = charger('commands/giveaway.js');
+  const Etat = charger('utils/giveaway-etat.js');
+  verifier('durées lues', Giveaway.duree('30m') === 1800000 && Giveaway.duree('2 h') === 7200000 && Giveaway.duree('1j') === 86400000 && Giveaway.duree('7d') === 604800000 && Giveaway.duree('10min') === 600000);
+  verifier('durées refusées', [Giveaway.duree('8j'), Giveaway.duree('0m'), Giveaway.duree('demain'), Giveaway.duree(''), Giveaway.duree('5')].every((x) => x === null));
+  i = await lancer(I({ membre: lea, nom: 'giveaway', options: { lot: 'Nitro', duree: '1h' } }));
+  i = await lancer(I({ membre: staff, nom: 'giveaway', options: { lot: 'Nitro', duree: 'bientôt' } }));
+  verifier('durée mal écrite : expliquée', /30m/.test(texte(i)), texte(i));
+  i = await lancer(I({ membre: staff, nom: 'giveaway', options: { lot: 'Nitro [gratuit](https://mal.fr)', duree: '1h', gagnants: 2 } }));
+  envoi = dernierEnvoi();
+  const cadeau = message(envoi[3]);
+  verifier('le bot réagit avec son propre émoji, et le dit', cadeau && cadeau.reactions.cache.has(EM.E('fete')) && cadeau.reactions.cache.get(EM.E('fete')).me === true && cadeau.embeds[0].description.startsWith(`Réagis avec ${EM.E('fete')} pour participer.`) && cadeau.embeds[0].title === `${EM.E('cadeau')} Nitro [gratuit](https://mal.fr)`, cadeau && `${cadeau.embeds[0].title} / ${cadeau.embeds[0].description}`);
+  verifier('giveaway lancé : encart, réaction, état lisible', cadeau && Etat.estGiveaway(cadeau) && cadeau.embeds[0].footer.text === 'Giveaway · 2 gagnants' && /Tirage <t:\d+:R>/.test(cadeau.embeds[0].description), cadeau && JSON.stringify(cadeau.embeds[0]));
+  let etat = Etat.lireEtat(cadeau);
+  verifier('état relu dans l\'encart', etat.lot === 'Nitro [gratuit](https://mal.fr)' && etat.gagnants === 2 && !etat.termine && etat.organisateur === staff.id && Math.abs(etat.fin - Date.now() - 3600000) < 5000, JSON.stringify(etat));
+  verifier('confirmation privée, avec la marche à suivre si le bot redémarre', /Terminer le giveaway/.test(texte(i)) && derniere(i).prive, texte(i));
+  i = await lancer(I({ membre: staff, type: 3, nom: "Modifier l'embed", cible: cadeau }));
+  verifier('un giveaway ne se modifie pas à la main', /ne se modifie pas/.test(texte(i)), texte(i));
+  monde.reagir(cadeau, EM.E('fete'), [lea, tom, anim].map((m) => ({ id: m.id, bot: false })));
+  monde.reagir(cadeau, '👀', [{ id: proprio.id, bot: false }]);
+  i = await lancer(I({ membre: staff, type: 3, nom: 'Terminer le giveaway', cible: cadeau }));
+  etat = Etat.lireEtat(cadeau);
+  const bravo = cadeau.envois[0];
+  verifier('terminé : deux gagnants parmi ceux qui ont mis la réaction du bot seulement, annoncés et notifiés', etat.termine && etat.anciens.length === 2 && etat.anciens.every((id) => [lea.id, tom.id, anim.id].includes(id)) && bravo && /Bravo/.test(bravo.content) && bravo.allowedMentions.users.length === 2 && /3 participants/.test(cadeau.embeds[0].description), `${JSON.stringify(etat)} ${bravo && bravo.content}`);
+  verifier('le lot n\'est pas rendu cliquable dans l\'annonce', bravo.content.includes('\\[gratuit\\]\\(https://mal.fr\\)'), bravo.content);
+  verifier('encart : terminé, organisateur gardé', cadeau.embeds[0].footer.text === 'Giveaway terminé · 2 gagnants' && cadeau.embeds[0].description.includes(`Organisé par <@${staff.id}>`), JSON.stringify(cadeau.embeds[0]));
+  const dejaGagne = [...etat.anciens];
+  i = await lancer(I({ membre: staff, type: 3, nom: 'Terminer le giveaway', cible: cadeau }));
+  etat = Etat.lireEtat(cadeau);
+  verifier('sur un giveaway fini : un nouveau gagnant, jamais un ancien', etat.anciens.length === 3 && !dejaGagne.includes(etat.anciens[2]) && cadeau.envois.length === 2 && /Nouveau tirage/.test(cadeau.envois[1].content), JSON.stringify(etat.anciens));
+  i = await lancer(I({ membre: staff, type: 3, nom: 'Terminer le giveaway', cible: cadeau }));
+  verifier('plus personne à tirer : dit', /ne reste personne/.test(texte(i)), texte(i));
+  i = await lancer(I({ membre: staff, type: 3, nom: 'Terminer le giveaway', cible: encart }));
+  verifier('pas un giveaway : refusé', /pas un de mes giveaways/.test(texte(i)), texte(i));
+  await lancer(I({ membre: staff, nom: 'giveaway', options: { lot: 'Rien', duree: '5m' } }));
+  const vide = message(dernierEnvoi()[3]);
+  const fin = await Giveaway.terminer(client, general.id, vide.id);
+  verifier('personne n\'a participé : dit, sans mention', fin.gagnants.length === 0 && /sans participant/.test(vide.envois[0].content) && /Personne n'a participé/.test(vide.embeds[0].description), vide.envois[0] && vide.envois[0].content);
+  verifier('terminer deux fois : refusé', (await Giveaway.terminer(client, general.id, vide.id)).erreur === 'Ce giveaway est déjà terminé.');
+  verifier('message disparu : erreur dite', /n'existe plus/.test((await Giveaway.terminer(client, general.id, '1')).erreur));
+  i = await lancer(monde.interaction({ membre: staff, salon: prive, nom: 'giveaway', options: { lot: 'x', duree: '5m' } }));
+  verifier('salon fermé au bot : expliqué', /Il me faut ici/.test(texte(i)), texte(i));
+
+  /* ─── Les images de Discord ─── */
+  etape = 'images';
+  i = await lancer(I({ membre: lea, nom: 'avatar' }));
+  r = derniere(i);
+  verifier('/avatar : le sien, deux liens', r.charge.embeds[0].title === 'Avatar de Léa' && r.charge.components[0].components.length === 2 && /\.png\?size=1024$/.test(r.charge.components[0].components[0].url), JSON.stringify(r.charge));
+  i = await lancer(I({ membre: lea, nom: 'avatar', options: { membre: tom } }));
+  r = derniere(i);
+  verifier('/avatar d\'un autre : avatar du serveur, GIF et avatar principal proposés', r.charge.embeds[0].title === 'Avatar de Tom le Grand' && /guilds/.test(r.charge.embeds[0].image.url) && r.charge.components[0].components.map((c) => c.label).join() === 'PNG,WebP,GIF animé,Avatar principal', r.charge.components[0].components.map((c) => c.label).join());
+  i = await lancer(I({ membre: lea, type: 2, nom: 'Avatar en grand', cible: tom }));
+  verifier('clic droit sur un membre : son avatar', derniere(i).charge.embeds[0].title === 'Avatar de Tom le Grand');
+  i = await lancer(I({ membre: lea, nom: 'emoji', options: { emoji: '<a:danse:1537936773026676808>' } }));
+  r = derniere(i);
+  verifier('/emoji animé : GIF en grand', r.charge.embeds[0].image.url === 'https://cdn.discordapp.com/emojis/1537936773026676808.gif?size=512&quality=lossless' && r.charge.components[0].components.length === 3 && r.charge.embeds[0].title === ':danse:', JSON.stringify(r.charge.embeds[0]));
+  i = await lancer(I({ membre: lea, nom: 'emoji', options: { emoji: '😀' } }));
+  verifier('/emoji standard : expliqué', /émojis de serveur/.test(texte(i)), texte(i));
+  i = await lancer(I({ membre: lea, nom: 'icone' }));
+  verifier('/icone', derniere(i).charge.embeds[0].title === "Icône de Serveur d'essai" && derniere(i).charge.components[0].components.length === 1);
+  i = await lancer(I({ membre: lea, nom: 'banniere' }));
+  verifier('/banniere sans bannière : dit', /n'a pas de bannière/.test(texte(i)), texte(i));
+  client.users.fetch = async (id) => ({ id, username: 'tom', globalName: 'Tom', accentColor: 0x123456, bannerURL: () => 'https://cdn.discordapp.com/banners/1/b.png?size=2048' });
+  i = await lancer(I({ membre: lea, nom: 'banniere', options: { membre: tom } }));
+  verifier('/banniere : en grand', derniere(i).charge.embeds[0].image.url.includes('banners') && derniere(i).charge.embeds[0].color === 0x123456);
+
+  /* ─── La citation ─── */
+  etape = 'citation';
+  const Citation = charger('commands/citation.js');
+  const Dessin0 = () => charger('utils/dessin.js');
+  const cite = monde.poster(general, lea.id, { content: '**Salut** <@1700000000000001004> et <@&' + R.jeu.id + '> dans <#' + general.id + '> <:pouce:1537936773026676808> 😀 ||secret||\n\n\n> cité\n`code` fin' }, { auteur: lea.user, membre: lea });
+  cite.mentions.users.set(tom.id, tom.user);
+  cite.mentions.members.set(tom.id, tom);
+  const lisible = Citation.texteLisible(cite);
+  verifier('texte lisible : mentions en noms, émojis et mise en forme retirés, secret masqué', lisible === 'Salut @Tom le Grand et @🎮 Valorant dans #général :pouce: [masqué]\n\ncité\ncode fin' || lisible === 'Salut @Tom le Grand et @ Valorant dans #général :pouce: [masqué]\n\ncité\ncode fin', JSON.stringify(lisible));
+  // Les avatars ne sont pas demandés pour de vrai à Discord pendant les essais
+  const vraiFetch = window.fetch;
+  const demandes = [];
+  let avatarsDisponibles = true;
+  window.fetch = async (adresse, options) => {
+    if (!String(adresse).startsWith('https://cdn.discordapp.com/')) return vraiFetch(adresse, options);
+    demandes.push(String(adresse));
+    if (!avatarsDisponibles) throw new Error('réseau coupé');
+    return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+  };
+  i = await lancer(I({ membre: tom, type: 3, nom: 'Citation en image', cible: cite }));
+  r = derniere(i);
+  verifier('citation : une image jointe, publique, avec l\'avatar en PNG', r && r.charge.files.length === 1 && r.charge.files[0].name === 'citation.png' && !r.prive && images.length === 1 && /\.png\?size=128$/.test(demandes[0]), `${JSON.stringify(i.reponses.map((x) => x.sorte))} ${images.length} ${demandes[0]}`);
+  avatarsDisponibles = false;
+  const sansAvatar = Citation.dessiner({ texte: 'Sans avatar', nom: 'Élodie', date: '3 octobre 2026', avatar: await Dessin0().imageDistante('https://cdn.discordapp.com/avatars/1/x.png') });
+  verifier('avatar injoignable : un disque avec l\'initiale, pas d\'erreur', sansAvatar.width === 1200 && [...sansAvatar.getContext('2d').getImageData(108, sansAvatar.height - 150, 1, 1).data].join() === '112,175,92,255', [...sansAvatar.getContext('2d').getImageData(108, sansAvatar.height - 150, 1, 1).data].join());
+  avatarsDisponibles = true;
+  const carte = r.charge.files[0].attachment;
+  const px = (c, x, y) => [...c.getContext('2d').getImageData(x, y, 1, 1).data];
+  verifier('carte : 1200 de large, fond nuit, carte, barre corail', carte.width === 1200 && carte.height > 300 && px(carte, 4, 4).join() === '16,32,26,255' && px(carte, 60, 60).join() === '23,44,33,255' && px(carte, 104, 120).join() === '240,121,90,255', `${carte.width}x${carte.height} ${px(carte, 4, 4)} ${px(carte, 60, 60)} ${px(carte, 104, 120)}`);
+  i = await lancer(I({ membre: tom, type: 3, nom: 'Citation en image', cible: cite }));
+  verifier('deux images de suite : une pause est demandée', /Doucement/.test(texte(i)), texte(i));
+  const sansTexte = monde.poster(general, lea.id, { content: '😀 <:a:1537936773026676808>'.replace('<:a:1537936773026676808>', '') });
+  i = await lancer(I({ membre: staff, type: 3, nom: 'Citation en image', cible: sansTexte }));
+  verifier('message sans texte : expliqué', /pas de texte à citer/.test(texte(i)), texte(i));
+  const Dessin = charger('utils/dessin.js');
+  const mesure = toile(10, 10).getContext('2d');
+  mesure.font = '500 44px sans-serif';
+  const coupe = Dessin.couperEnLignes(mesure, 'mot '.repeat(400) + 'https://exemple.fr/' + 'a'.repeat(300), 900, 5);
+  verifier('texte long : cinq lignes au plus, la dernière finit par …', coupe.length === 5 && coupe[4].endsWith('…') && coupe.every((l) => mesure.measureText(l).width <= 900), coupe.length);
+  verifier('mot plus large que la ligne : coupé, sans boucle infinie', Dessin.couperEnLignes(mesure, 'W'.repeat(200), 300, 20).length > 5 && Dessin.couperEnLignes(mesure, 'W', 5, 3).length === 1);
+  window.fetch = vraiFetch;
+
+  /* ─── La couleur ─── */
+  etape = 'couleur';
+  const C = charger('utils/couleurs.js');
+  verifier('couleurs lues', JSON.stringify(C.lire('#F0795A')) === '{"r":240,"g":121,"b":90}' && JSON.stringify(C.lire('f75')) === '{"r":255,"g":119,"b":85}' && JSON.stringify(C.lire('rgb(240, 121, 90)')) === '{"r":240,"g":121,"b":90}' && JSON.stringify(C.lire('0 0 0')) === '{"r":0,"g":0,"b":0}');
+  verifier('couleurs refusées', [C.lire('rouge'), C.lire('#12'), C.lire('300, 0, 0'), C.lire('')].every((x) => x === null));
+  const hsl = C.versHsl({ r: 240, g: 121, b: 90 });
+  verifier('conversions', C.hex({ r: 240, g: 121, b: 90 }) === '#f0795a' && hsl.h === 12 && hsl.s === 83 && hsl.l === 65 && C.hex(C.depuisHsl({ h: 0, s: 100, l: 50 })) === '#ff0000' && C.hex(C.depuisHsl({ h: 120, s: 100, l: 25 })) === '#008000', JSON.stringify(hsl));
+  verifier('contraste', Math.abs(C.contraste(C.BLANC, C.NOIR) - 21) < 0.01 && C.texteSur({ r: 16, g: 32, b: 26 }) === C.BLANC && C.texteSur({ r: 237, g: 230, b: 214 }) === C.NOIR);
+  const nuances = C.nuances({ r: 240, g: 121, b: 90 });
+  verifier('cinq nuances, la couleur au milieu, de sombre à clair', nuances.length === 5 && C.hex(nuances[2]) === '#f0795a' && C.luminance(nuances[0]) < C.luminance(nuances[2]) && C.luminance(nuances[2]) < C.luminance(nuances[4]));
+  i = await lancer(I({ membre: anim, nom: 'couleur', options: { code: '#f0795a' } }));
+  r = derniere(i);
+  verifier('/couleur : fiche jointe, encart de la couleur', r.charge.files[0].name === 'couleur.png' && r.charge.embeds[0].color === 0xf0795a && r.charge.embeds[0].image.url === 'attachment://couleur.png' && /\*\*#F0795A\*\* · `rgb\(240, 121, 90\)` · `hsl\(12, 83%, 65%\)`/.test(r.charge.embeds[0].description), r.charge.embeds[0].description);
+  verifier('fiche : la couleur à gauche', px(r.charge.files[0].attachment, 60, 60).join() === '240,121,90,255' && r.charge.files[0].attachment.width === 1100, px(r.charge.files[0].attachment, 60, 60).join());
+  i = await lancer(I({ membre: proprio, nom: 'couleur', options: { code: 'bleu ciel' } }));
+  verifier('couleur incomprise : expliquée', /pas compris/.test(texte(i)), texte(i));
+  i = await lancer(I({ membre: proprio, nom: 'couleur', options: { code: '#000000' } }));
+  verifier('noir : accepté', derniere(i).charge.embeds[0].color === 0);
+
+  /* ─── Le QR code ─── */
+  etape = 'qr';
+  i = await lancer(I({ membre: staff, nom: 'qr', options: { texte: 'https://gifnelio.netlify.app/ `x` [a](https://mal.fr)' } }));
+  r = derniere(i);
+  verifier('/qr : image jointe, sombre sur clair', r.charge.files[0].name === 'qr.png' && appelsQr.length === 1 && appelsQr[0].options.color.dark === '#10201a' && appelsQr[0].options.color.light === '#ede6d6' && appelsQr[0].texte.startsWith('https://gifnelio.netlify.app/'), JSON.stringify(appelsQr[0]));
+  verifier('le texte s\'affiche dans un bloc, jamais comme un lien', r.charge.embeds[0].description.startsWith('```\n') && r.charge.embeds[0].description.endsWith('\n```') && !r.charge.embeds[0].description.slice(3, -3).includes('`'), r.charge.embeds[0].description);
+
+  /* ─── Les textes ─── */
+  etape = 'textes';
+  const Texte = charger('utils/texte.js');
+  verifier('mise en forme neutralisée', Texte.brut('[a](b) **c** _d_ `e` ~~f~~ ||g|| # h > i') === '\\[a\\]\\(b\\) \\*\\*c\\*\\* \\_d\\_ \\`e\\` \\~\\~f\\~\\~ \\|\\|g\\|\\| \\# h \\> i', Texte.brut('[a](b) **c** _d_ `e` ~~f~~ ||g|| # h > i'));
+  const tirets = fichiers.filter((f) => !f.startsWith('utils/polices-outfit') && /—/.test(sources[f].replace(/^\s*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')));
+  verifier('aucun tiret long dans les textes montrés', tirets.length === 0, tirets.join());
+  const longues = [];
+  for (const c of declarees) { if (c.description && [...c.description].length > 100) longues.push(c.name); for (const o of c.options || []) for (const p of [o, ...(o.options || [])]) if (p.description && [...p.description].length > 100) longues.push(`${c.name} ${p.name}`); }
+  verifier('descriptions : 100 caractères au plus', longues.length === 0, longues.join());
+
+  console.error = consoleErreur;
+  verifier('aucune erreur dans la console pendant les essais', erreursConsole.length === 0, erreursConsole.join(' ; '));
+} catch (e) {
+  ko++;
+  lignes.push(`ARRET [${etape}] ` + String(e && e.stack || e).replace(/"/g, "'").slice(0, 600));
+}
+document.title = `FINI ${ok} OK, ${ko} echec(s)${lignes.length ? ' | ' + lignes.join(' | ') : ''}`;
+</script>
+</body>

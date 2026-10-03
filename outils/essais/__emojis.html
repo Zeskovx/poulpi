@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Émojis</title>
+<!-- Planche des émojis du bot, dessinés par le vrai code (utils/emojis-dessins.js) dans
+     Chrome : en grand, puis aux tailles où Discord les montre, sur fond sombre et clair.
+     Fichier d'essai : il ne part pas sur l'hébergeur. -->
+<style>
+  body { margin: 0; font: 600 13px 'Segoe UI', sans-serif; }
+  .planche { display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px 10px; padding: 22px; }
+  .nuit { background: #313338; color: #dbdee1; }
+  .jour { background: #ffffff; color: #313338; }
+  .case { display: grid; justify-items: center; gap: 6px; }
+  .tailles { display: flex; align-items: center; gap: 8px; }
+  canvas { display: block; }
+</style>
+<body>
+<script type="module">
+const fichiers = await (await fetch('/__fichiers.json')).json();
+const sources = {};
+await Promise.all(fichiers.filter((f) => f.startsWith('utils/emojis')).map(async (f) => { sources[f] = await (await fetch('/' + f)).text(); }));
+const toile = (l, h) => { const c = document.createElement('canvas'); c.width = l; c.height = h; c.toBuffer = () => c; return c; };
+const charges = {};
+function charger(chemin) {
+  if (charges[chemin]) return charges[chemin].exports;
+  const module = { exports: {} };
+  charges[chemin] = module;
+  const requerir = (nom) => (nom === '@napi-rs/canvas' ? { createCanvas: toile } : charger(`utils/${nom.replace('./', '')}.js`));
+  new Function('require', 'module', 'exports', sources[chemin])(requerir, module, module.exports);
+  return module.exports;
+}
+const Atelier = charger('utils/emojis-atelier.js');
+const { DESSINS } = charger('utils/emojis-dessins.js');
+const seuls = new URLSearchParams(location.search).get('cles');
+const cles = seuls ? seuls.split(',') : Object.keys(DESSINS);
+for (const theme of ['nuit', 'jour']) {
+  const planche = document.createElement('div');
+  planche.className = `planche ${theme}`;
+  for (const cle of cles) {
+    const boite = document.createElement('div');
+    boite.className = 'case';
+    const grand = Atelier.dessinerIcone(DESSINS[cle], 128);
+    const tailles = document.createElement('div');
+    tailles.className = 'tailles';
+    // 48 px : un émoji seul dans un message ; 22 px : dans une phrase
+    for (const t of [48, 22]) {
+      const petit = toile(t * 2, t * 2);
+      petit.style.width = `${t}px`;
+      petit.style.height = `${t}px`;
+      petit.getContext('2d').drawImage(Atelier.dessinerIcone(DESSINS[cle], 128), 0, 0, t * 2, t * 2);
+      tailles.append(petit);
+    }
+    boite.append(grand, tailles, cle);
+    planche.append(boite);
+  }
+  document.body.append(planche);
+}
+document.title = 'PRET';
+</script>
+</body>

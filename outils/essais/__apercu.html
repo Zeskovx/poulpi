@@ -1,0 +1,69 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Aperçu</title>
+<!-- Montre les images que le bot fabrique (citation, fiche de couleur), dessinées par
+     le vrai code du bot avec la vraie police, dans Chrome. Sert à juger le rendu à l'œil.
+     Fichier d'essai : il ne part pas sur l'hébergeur. -->
+<style>
+  body { margin: 0; padding: 24px; background: #2b2d31; display: grid; gap: 24px; justify-items: start; font: 16px sans-serif; color: #ddd; }
+  canvas { max-width: 100%; height: auto; border-radius: 8px; }
+</style>
+<body>
+<script type="module">
+import * as F from './__faux-discord.js';
+
+const fichiers = await (await fetch('/__fichiers.json')).json();
+const sources = {};
+await Promise.all(fichiers.map(async (f) => { sources[f] = await (await fetch('/' + f)).text(); }));
+const existe = new Set(fichiers);
+const resoudre = (depuis, cible) => {
+  const base = depuis.split('/').slice(0, -1);
+  for (const morceau of cible.split('/')) { if (morceau === '.') continue; if (morceau === '..') base.pop(); else base.push(morceau); }
+  const chemin = base.join('/');
+  return [chemin, chemin + '.js'].find((c) => existe.has(c)) || null;
+};
+const toile = (l, h) => { const c = document.createElement('canvas'); c.width = l; c.height = h; c.toBuffer = () => c; return c; };
+const stubs = {
+  'discord.js': F,
+  '@napi-rs/canvas': { createCanvas: toile, loadImage: async () => null, GlobalFonts: { register: () => true } },
+  'node:crypto': { randomInt: (max) => Math.floor(Math.random() * max) },
+};
+const charges = {};
+function charger(chemin) {
+  if (charges[chemin]) return charges[chemin].exports;
+  const module = { exports: {} };
+  charges[chemin] = module;
+  const requerir = (nom) => stubs[nom] || charger(resoudre(chemin, nom));
+  new Function('require', 'module', 'exports', 'Buffer', sources[chemin])(requerir, module, module.exports, { from: (x) => x });
+  return module.exports;
+}
+
+// La vraie police du bot, lue dans utils/polices-outfit.js
+const polices = charger('utils/polices-outfit.js');
+for (const [fichier, graisse] of [['Outfit-Medium.ttf', '500'], ['Outfit-Bold.ttf', '700'], ['Outfit-ExtraBold.ttf', '800']]) {
+  document.fonts.add(await new FontFace('Outfit', `url(data:font/ttf;base64,${polices[fichier]})`, { weight: graisse }).load());
+}
+
+const Citation = charger('commands/citation.js');
+const Couleur = charger('commands/couleur.js');
+const Couleurs = charger('utils/couleurs.js');
+
+// Un avatar d'essai : un disque dessiné
+const avatar = toile(128, 128);
+const g = avatar.getContext('2d');
+g.fillStyle = '#5865f2'; g.fillRect(0, 0, 128, 128);
+g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 52, 24, 0, 7); g.fill(); g.beginPath(); g.arc(64, 124, 44, 0, 7); g.fill();
+
+const p = new URLSearchParams(location.search);
+const vues = {
+  citation: () => Citation.dessiner({ texte: "Franchement ce serveur est le meilleur que j'ai rejoint cette année, l'ambiance est incroyable et le staff répond toujours vite.", nom: 'Léa la Tortue', date: '3 octobre 2026', avatar }),
+  courte: () => Citation.dessiner({ texte: 'GG à tous !', nom: 'Tom', date: '3 octobre 2026', avatar: null }),
+  longue: () => Citation.dessiner({ texte: ('Une phrase assez longue pour remplir la carte, encore et encore. ').repeat(14) + 'https://exemple.fr/' + 'a'.repeat(120), nom: 'Un pseudo vraiment très très long pour voir comment il est coupé sur la carte', date: '28 septembre 2026', avatar }),
+  couleur: () => Couleur.dessiner(Couleurs.lire(p.get('code') || '#f0795a')),
+  sombre: () => Couleur.dessiner(Couleurs.lire('#10201a')),
+  claire: () => Couleur.dessiner(Couleurs.lire('#ede6d6')),
+};
+for (const nom of (p.get('vues') || 'citation,courte,longue,couleur,sombre,claire').split(',')) document.body.append(vues[nom]());
+document.title = 'PRET';
+</script>
+</body>
