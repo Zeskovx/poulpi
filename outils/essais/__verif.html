@@ -292,7 +292,7 @@ try {
   const citees = [...champsAide.map((c) => c.value).join(' ').matchAll(/<\/([a-z0-9]+)[ a-z]*:\d+>/g)].map((m) => m[1]);
   verifier('/help : chaque commande « / » y est présentée', parType(1).every((c) => c.name === 'help' || citees.includes(c.name)), parType(1).filter((c) => c.name !== 'help' && !citees.includes(c.name)).map((c) => c.name).join());
   i = await lancer(I({ membre: lea, customId: 'aide:vie', message: { components: [], content: '' } }));
-  verifier('bouton « Vie privée » : en privé, dit qu\'il ne garde rien', derniere(i).prive && /Aucune base de données/.test(derniere(i).charge.embeds[0].description) && /ne lis pas/.test(derniere(i).charge.embeds[0].description), JSON.stringify(derniere(i).charge.embeds[0]).slice(0, 200));
+  verifier('bouton « Vie privée » : en privé, dit qu\'il ne garde rien, et ce que deviennent les formulaires', derniere(i).prive && /Aucune base de données/.test(derniere(i).charge.embeds[0].description) && /ne lis pas/.test(derniere(i).charge.embeds[0].description) && /Présentations, idées, tickets/.test(derniere(i).charge.embeds[0].description) && /aucune copie/.test(derniere(i).charge.embeds[0].description), JSON.stringify(derniere(i).charge.embeds[0]).slice(0, 200));
   i = await lancer(I({ membre: lea, nom: 'aide' }));
   verifier('/aide n\'existe plus : refus poli', /n'existe plus/.test(texte(i)) && derniere(i).prive, texte(i));
   i = await lancer(I({ membre: lea, customId: 'vieux:1', message: { components: [], content: '' } }));
