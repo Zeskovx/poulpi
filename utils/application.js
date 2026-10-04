@@ -38,6 +38,10 @@ const PERMISSIONS = [
   PermissionFlagsBits.BanMembers,
   PermissionFlagsBits.ManageMessages,
   PermissionFlagsBits.ManageChannels,
+  // Pour les présentations (un fil sous chaque fiche) et les tickets (un fil privé par demande)
+  PermissionFlagsBits.CreatePublicThreads,
+  PermissionFlagsBits.CreatePrivateThreads,
+  PermissionFlagsBits.ManageThreads,
 ].filter(Boolean);
 
 /**
