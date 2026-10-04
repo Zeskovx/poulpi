@@ -338,7 +338,10 @@ export class Client {
     this.channels = { cache: new Collection(), fetch: async (id) => this.channels.cache.get(id) ?? null };
     this.users = { fetch: async (id) => ({ id, username: 'inconnu', bannerURL: () => null, hexAccentColor: null }) };
     // La fiche de l'application telle que Discord la rend, et ce que le bot y change
-    this.fiche = { description: '', tags: [], bot_public: true, integration_types_config: { 0: {}, 1: {} } };
+    // Une application neuve : pas de description, et un bouton d'ajout qui ne propose que les commandes
+    const commandesSeules = () => ({ oauth2_install_params: { scopes: ['applications.commands'], permissions: '0' } });
+    this.fiche = { description: '', tags: [], bot_public: true, integration_types_config: { 0: commandesSeules(), 1: commandesSeules() } };
+    this.patchRefuse = () => false;
     this.corrections = [];
     this.rest = {
       get: async (route) => { exiger(route === '/applications/@me', `route inconnue : ${route}`); return JSON.parse(JSON.stringify(this.fiche)); },
@@ -346,6 +349,11 @@ export class Client {
         exiger(route === '/applications/@me', `route inconnue : ${route}`);
         if (body.description !== undefined) exiger(longueur(body.description) <= 400, 'description de plus de 400 caractères');
         if (body.tags) exiger(body.tags.length <= 5 && body.tags.every((t) => longueur(t) >= 1 && longueur(t) <= 20), 'mots-clés refusés');
+        for (const reglage of Object.values(body.integration_types_config || {})) {
+          const p = reglage.oauth2_install_params;
+          if (p) exiger(Array.isArray(p.scopes) && p.scopes.length >= 1 && /^\d+$/.test(p.permissions), "réglage d'installation refusé");
+        }
+        if (this.patchRefuse(body)) throw new Error('Invalid Form Body');
         this.corrections.push(body);
         Object.assign(this.fiche, JSON.parse(JSON.stringify(body)));
         return this.fiche;

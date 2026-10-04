@@ -131,9 +131,9 @@ try {
   const pause = (ms) => new Promise((fait) => setTimeout(fait, ms));
   const EM = charger('utils/emojis.js');
   for (let n = 0; n < 150 && client.emojisEnLigne.length < EM.CLES.length; n++) await pause(30);
-  verifier('20 émojis dessinés et mis en ligne', EM.CLES.length === 20 && client.emojisEnLigne.length === 20 && client.emojisEnLigne.every((e) => /^ico_[a-z]+_p1$/.test(e.name) && e.image.width === 128 && e.image.height === 128), client.emojisEnLigne.map((e) => e.name).join());
+  verifier('20 émojis dessinés et mis en ligne', EM.CLES.length === 20 && client.emojisEnLigne.length === 20 && client.emojisEnLigne.every((e) => /^ico_[a-z]+_p\d$/.test(e.name) && e.image.width === 128 && e.image.height === 128), client.emojisEnLigne.map((e) => e.name).join());
   verifier('un émoji en ligne s\'écrit avec son code', /^<:ico_ok_p1:\d+>$/.test(EM.E('ok')) && /^<:ico_poulpi_p1:\d+>$/.test(EM.E('poulpi')) && EM.E('inconnu') === '', EM.E('ok'));
-  verifier('les émojis du piège et du partenariat', ['interdit', 'miel', 'partenaire'].every((c) => new RegExp(`^<:ico_${c}_p1:\\d+>$`).test(EM.E(c))), ['interdit', 'miel', 'partenaire'].map((c) => EM.E(c)).join());
+  verifier('les émojis du piège et du partenariat (ce dernier dans sa version redessinée)', /^<:ico_interdit_p1:\d+>$/.test(EM.E('interdit')) && /^<:ico_miel_p1:\d+>$/.test(EM.E('miel')) && /^<:ico_partenaire_p2:\d+>$/.test(EM.E('partenaire')), ['interdit', 'miel', 'partenaire'].map((c) => EM.E(c)).join());
   const pleins = client.emojisEnLigne.map((e) => { const d = e.image.getContext('2d').getImageData(0, 0, 128, 128).data; let n = 0; for (let k = 3; k < d.length; k += 4) if (d[k] > 200) n++; return n; });
   verifier('chaque émoji est vraiment dessiné (ni vide, ni un carré plein)', pleins.every((n) => n > 2000 && n < 15000), pleins.join());
   const coin = client.emojisEnLigne.map((e) => e.image.getContext('2d').getImageData(1, 1, 1, 1).data[3]);
@@ -152,21 +152,30 @@ try {
   const partiel = await EM2.mettreEnLigne(autre);
   verifier('un envoi refusé : cet émoji garde le standard, les autres sont en ligne', partiel.total === 19 && partiel.prevus === 20 && EM2.E('qr') === '🔳' && /^<:ico_ok_p1:\d+>$/.test(EM2.E('ok')) && erreursConsole.some((t) => /ico_qr_p1 non mis en ligne/.test(t)), JSON.stringify(partiel));
   erreursConsole.length = 0;
+  // Un émoji redessiné (nouvelle version) remplace celui qui était déjà en ligne
+  const ancien = new F.Client({});
+  const vieux = { id: '1899999999999999999', name: 'ico_partenaire_p1', delete: async () => { ancien.emojisEnLigne.splice(ancien.emojisEnLigne.indexOf(vieux), 1); } };
+  ancien.emojisEnLigne.push(vieux);
+  delete charges['utils/emojis.js'];
+  const EM3 = charger('utils/emojis.js');
+  const refait = await EM3.mettreEnLigne(ancien);
+  verifier('émoji redessiné : sa nouvelle version est envoyée, l\'ancienne retirée', refait.total === 20 && ancien.emojisEnLigne.length === 20 && ancien.emojisEnLigne.some((e) => e.name === 'ico_partenaire_p2') && !ancien.emojisEnLigne.some((e) => e.name === 'ico_partenaire_p1') && /^<:ico_partenaire_p2:\d+>$/.test(EM3.E('partenaire')), ancien.emojisEnLigne.map((e) => e.name).join());
   charges['utils/emojis.js'] = gardeEmojis;
   F.Client.dernier = client;
 
   /* La fiche publique du bot, complétée au démarrage */
   etape = 'fiche du bot';
-  for (let n = 0; n < 100 && !client.corrections.length; n++) await pause(20);
-  const correction = client.corrections[0] || {};
+  for (let n = 0; n < 100 && client.corrections.length < 3; n++) await pause(20);
+  const correction = Object.assign({}, ...client.corrections);
   const installe = correction.integration_types_config ? correction.integration_types_config['0'].oauth2_install_params : null;
   const droits = installe ? BigInt(installe.permissions) : 0n;
   verifier('description et mots-clés posés', /boîte à outils/.test(correction.description || '') && /\/help/.test(correction.description || '') && [...(correction.description || '')].length <= 400 && (correction.tags || []).length === 5, JSON.stringify(correction).slice(0, 250));
-  verifier('bouton d\'ajout : bot + commandes, les bonnes permissions, sans Administrateur', installe && installe.scopes.join() === 'bot,applications.commands' && [P.ManageRoles, P.SendPolls, P.BanMembers, P.ManageMessages, P.ManageChannels, P.ReadMessageHistory].every((b) => Boolean(droits & b)) && !(droits & P.Administrator) && !(droits & P.ManageGuild) && !(droits & P.MentionEveryone), JSON.stringify(installe));
-  verifier('les autres réglages d\'installation sont gardés', correction.integration_types_config && '1' in correction.integration_types_config);
+  verifier('application neuve (bouton d\'ajout sans le bot) : complété avec bot + commandes, les bonnes permissions, sans Administrateur', installe && installe.scopes.join() === 'bot,applications.commands' && [P.ManageRoles, P.SendPolls, P.BanMembers, P.ManageMessages, P.ManageChannels, P.ReadMessageHistory].every((b) => Boolean(droits & b)) && !(droits & P.Administrator) && !(droits & P.ManageGuild) && !(droits & P.MentionEveryone), JSON.stringify(installe));
+  verifier('les autres réglages d\'installation sont gardés', correction.integration_types_config && correction.integration_types_config['1'].oauth2_install_params.scopes.join() === 'applications.commands');
+  verifier('chaque réglage part seul (un refus de Discord ne bloque pas les autres)', client.corrections.length === 3 && client.corrections.every((c) => Object.keys(c).length === 1), client.corrections.map((c) => Object.keys(c).join('+')).join());
   const App = charger('utils/application.js');
   const second = await App.preparer(client);
-  verifier('fiche déjà remplie : rien n\'est renvoyé', second.modifie.length === 0 && client.corrections.length === 1 && second.public === true, JSON.stringify(second));
+  verifier('fiche déjà remplie : rien n\'est renvoyé', second.modifie.length === 0 && second.refus.length === 0 && client.corrections.length === 3 && second.public === true, JSON.stringify(second));
   client.fiche.bot_public = false;
   verifier('bot non public : signalé', (await App.preparer(client)).public === false);
   client.fiche.bot_public = true;
@@ -174,6 +183,14 @@ try {
   client.fiche.tags = [];
   const tiers = await App.preparer(client);
   verifier('une description écrite à la main n\'est pas remplacée', tiers.modifie.join() === 'mots-clés' && client.fiche.description === 'Écrite à la main' && client.fiche.tags.length === 5, JSON.stringify(tiers));
+  client.fiche.integration_types_config = { 0: { oauth2_install_params: { scopes: ['applications.commands', 'bot'], permissions: '8' } } };
+  const regle = await App.preparer(client);
+  verifier('un bouton d\'ajout réglé à la main (avec le bot) n\'est pas touché', regle.modifie.length === 0 && client.fiche.integration_types_config['0'].oauth2_install_params.permissions === '8', JSON.stringify(regle));
+  const fragile = new F.Client({});
+  fragile.patchRefuse = (corps) => 'integration_types_config' in corps;
+  const partielle = await App.preparer(fragile);
+  verifier('Discord refuse un réglage : les autres passent, le refus est rapporté avec sa raison', partielle.modifie.join() === 'description,mots-clés' && partielle.refus.length === 1 && /bouton d'ajout \(Invalid Form Body\)/.test(partielle.refus[0]) && /boîte à outils/.test(fragile.fiche.description) && fragile.fiche.tags.length === 5, JSON.stringify(partielle));
+  F.Client.dernier = client;
 
   etape = 'démarrage';
   const declarees = client.declarees || [];
