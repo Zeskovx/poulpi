@@ -16,10 +16,12 @@ module.exports = {
   // La fiche publique du bot (son profil sur Discord). Le bot la remplit lui-même au
   // démarrage si elle est vide ; ce qui est déjà écrit sur le portail n'est pas remplacé.
   profil: {
+    // Ce à quoi sert le bot, sans la liste de ses commandes, et le serveur où demander de l'aide
     description:
-      'La boîte à outils de ton serveur : rôles à boutons, embeds, partenariats, sondages, tirages au sort, giveaways, salon piège anti-raid et images.\n' +
-      'Gratuit. Je ne garde aucune donnée et je ne lis pas ce que tu écris.\n' +
-      'Tape /help pour commencer.',
+      "Poulpi, la boîte à outils de ton serveur Discord. Il t'aide à l'animer, à l'organiser et à le protéger, en quelques commandes simples.\n" +
+      'Gratuit, et il ne garde aucune donnée.\n' +
+      "Tape /help pour découvrir ce qu'il sait faire.\n" +
+      'Support : https://discord.gg/a47t9Cm9ze',
     tags: ['utilitaire', 'rôles', 'sondages', 'giveaways', 'anti-raid'], // cinq au plus
   },
 

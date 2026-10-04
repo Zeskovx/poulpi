@@ -61,7 +61,7 @@ function afficherStatut() {
   const n = client.guilds.cache.size;
   client.user.setPresence({
     status: 'online',
-    activities: [{ name: 'statut', type: ActivityType.Custom, state: `/help · ${n} serveur${n > 1 ? 's' : ''}` }],
+    activities: [{ name: 'statut', type: ActivityType.Custom, state: `/help | ${n} serveur${n > 1 ? 's' : ''}` }],
   });
 }
 
@@ -94,8 +94,9 @@ client.once(Events.ClientReady, async (c) => {
     .catch((e) => console.error('⚠️ Fiche du bot non vérifiée :', e.message));
 });
 
-client.on(Events.GuildCreate, (guild) => {
-  console.log(`➕ Nouveau serveur (${client.guilds.cache.size} au total) : ${guild.name}`);
+// Le nom du serveur n'est pas écrit dans la console : le bot ne garde rien, ses journaux non plus
+client.on(Events.GuildCreate, () => {
+  console.log(`➕ Nouveau serveur (${client.guilds.cache.size} au total)`);
   afficherStatut();
 });
 client.on(Events.GuildDelete, () => {

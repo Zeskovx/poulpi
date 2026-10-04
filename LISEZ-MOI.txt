@@ -6,52 +6,77 @@ pas de base de données, rien d'écrit sur le disque. Il ne lit pas ce que les m
 écrivent (Discord ne lui donne pas le contenu des messages) et ne demande aucun accès
 « privilégié » à Discord.
 
-Ce qu'il fait
--------------
-Rôles
+Ce qu'il fait (27 commandes)
+----------------------------
+Accueil
+  /presentation           pose le panneau « Présente-toi ». Un membre clique, répond à
+                          un formulaire, et sa fiche est publiée dans le salon, ouverte
+                          par son PASSEPORT dessiné. Un fil de discussion s'ouvre sous
+                          chaque fiche. Voir « LES PRÉSENTATIONS » plus bas.
+  /reglement              ouvre un formulaire où écrire le règlement, puis le poste.
+                          En option : le rôle donné à qui clique « J'accepte ».
   /roles                  un panneau où chacun prend ou rend un rôle d'un clic.
                           Deux champs : le titre, et les rôles mentionnés à la suite
-                          (@Rouge @Bleu @Vert). En option : un seul rôle à la fois,
-                          un menu déroulant au lieu de boutons. 20 rôles au plus.
+                          (@Rouge @Bleu @Vert). En option : « type » (plusieurs rôles
+                          ou un seul à la fois), « forme » (des boutons ou un menu
+                          déroulant). 20 rôles au plus.
 Annonces
   /embed                  un encart écrit dans un formulaire : titre, texte, couleur,
                           image, boutons-liens (« Texte | https://… », un par ligne).
-                          En option : le salon, un rôle à prévenir.
+                          En option : un rôle à prévenir.
   clic droit sur un encart > Applications > Modifier l'embed
                           rouvre le même formulaire, déjà rempli
   /partenariat            ouvre un formulaire où coller la pub du partenaire. Le bot
                           la publie telle quelle (elle ne notifie personne), puis
-                          poste le remerciement. En option : le représentant, le
-                          salon, le rôle à prévenir, le rôle « partenaire » à donner.
-Sondages et tirages
+                          poste le remerciement. En option : le représentant, le rôle
+                          à prévenir, le rôle « partenaire » à donner.
+Idées, sondages et tirages
+  /suggestion             pose la BOÎTE À IDÉES. Un membre clique, écrit son idée, et
+                          elle est publiée avec ses deux réactions de vote et son fil.
+                          Une idée proche d'une autre est signalée. Le staff répond
+                          d'un clic. Voir « LA BOÎTE À IDÉES » plus bas.
   /sondage                un sondage Discord : la question, puis les choix séparés
-                          par des virgules (10 au plus)
+                          par des virgules (10 au plus). En option : la durée, et
+                          « votes » (un seul choix ou plusieurs).
   /tirage                 avec des noms : un tirage parmi eux. Sans nom : parmi les
                           personnes du salon vocal où l'on se trouve.
   /giveaway               un cadeau à gagner, on participe avec la réaction du bot
   clic droit sur un message > Applications > Tirer au sort (réactions)
   clic droit sur un giveaway > Applications > Terminer le giveaway
-Sécurité
+Staff et sécurité
+  /ticket                 pose le panneau des tickets. Chaque demande ouvre un FIL
+                          PRIVÉ entre le membre et le staff. En option : le rôle du
+                          staff à prévenir. Voir « LES TICKETS » plus bas.
   /trap installer         fait du salon où l'on est un SALON PIÈGE : le bot y poste
                           l'avertissement (traduit en 13 langues d'un clic). Dès lors,
                           qui y écrit est banni aussitôt, son message supprimé.
                           En option : le salon où prévenir le staff.
   /trap retirer           le salon redevient normal (panneau retiré, sujet nettoyé)
-Images
+  /clear                  supprime des messages (1 à 100), ou seulement ceux d'un membre
+  /lock  /unlock          ferme le salon à @everyone, puis le rouvre
+  /slowmode               règle le mode lent du salon (dans une liste)
+Images et fiches
   /avatar                 l'avatar en grand, et la bannière du profil s'il y en a une
-  /icone  /emoji          l'image en grand, avec les liens
+  /membre  /serveur       la fiche d'un membre, celle du serveur
   /couleur                la fiche d'une couleur
   /qr                     un QR code
   clic droit sur un message > Applications > Citation en image
   clic droit sur un membre > Applications > Avatar en grand
+Jeu
+  /morpion                une partie à deux, jouée avec des boutons
 Et aussi
   /help                   la liste, le lien pour ajouter le bot, et le bouton
                           « Vie privée » (ce que le bot garde : rien)
 
-Réservé au staff par défaut : /roles (Gérer les rôles), /embed, /partenariat, /giveaway
-et les tirages par réactions (Gérer les messages), /trap (Administrateur, et il faut
-pouvoir bannir). Chaque serveur peut changer cela dans Paramètres du serveur >
-Intégrations.
+Des commandes simples : aucune ne demande de désigner un salon (elle agit là où on la
+lance, sauf le salon des alertes du piège), aucun paramètre « True / False » (les choix
+sont écrits en français, dans une liste), quatre paramètres au plus.
+
+Réservé au staff par défaut : /roles (Gérer les rôles), /embed, /partenariat, /giveaway,
+/clear et les tirages par réactions (Gérer les messages), /lock, /unlock, /slowmode
+(Gérer les salons), /presentation, /ticket, /suggestion, /reglement (Gérer le serveur), /trap
+(Administrateur, et il faut pouvoir bannir). Chaque serveur peut changer cela dans
+Paramètres du serveur > Intégrations.
 
 
 METTRE LE BOT EN LIGNE (une seule fois)
@@ -76,7 +101,7 @@ METTRE LE BOT EN LIGNE (une seule fois)
 
 4. Démarrer. La console doit dire :
      ✅ NomDuBot#1234 en ligne dans 0 serveur(s)
-     📮 18 commandes déclarées à Discord
+     📮 27 commandes déclarées à Discord
      🎨 Émojis : 20/20 en ligne (20 nouveau(x))
      🪪 Fiche du bot complétée : description, mots-clés, bouton d'ajout
    Les deux dernières lignes ne font leur travail qu'au premier démarrage : ensuite les
@@ -85,6 +110,9 @@ METTRE LE BOT EN LIGNE (une seule fois)
 5. Inviter le bot : dans Discord, tape /help en message privé au bot, ou prends le lien
    dans le portail (OAuth2 > URL Generator : bot + applications.commands). Le bouton
    « M'ajouter à un serveur » de /help donne le bon lien, avec les bonnes permissions.
+
+Mettre à jour le bot : renvoyer index.js, config.js et les dossiers commands et utils,
+puis redémarrer. Les commandes ajoutées ou retirées suivent toutes seules.
 
 
 CHANGER LE NOM, LES COULEURS, LES LIENS
@@ -111,7 +139,79 @@ SA FICHE PUBLIQUE
 Au démarrage, le bot remplit lui-même ce qui manque sur sa fiche (portail des
 développeurs) : la description, les mots-clés, et le bouton « Ajouter l'application » de
 son profil avec les bonnes permissions. Les textes sont dans config.js (profil). Ce qui
-est déjà écrit sur le portail n'est jamais remplacé.
+est déjà écrit sur le portail n'est jamais remplacé : pour ajouter une permission au
+bouton d'ajout (par exemple celles des fils), c'est sur le portail, onglet Installation.
+
+
+LES PRÉSENTATIONS
+-----------------
+- Crée un salon « présentations », puis lance /presentation dedans. Le panneau et son
+  bouton « Se présenter » apparaissent.
+- Un membre clique : un premier formulaire (prénom, trois mots, âge, passions, jeux)
+  suffit à publier sa fiche. Un second, facultatif, ajoute sa musique, son film culte,
+  son talent caché, un défaut assumé, et une question tirée au sort parmi seize.
+- La fiche s'ouvre sur son passeport : sa photo de profil, son pseudo, ses trois mots,
+  sa date d'arrivée, un visa, et la bande codée des vrais passeports.
+- Chaque fiche a son fil de discussion, et le panneau redescend sous la dernière fiche.
+- Pour modifier sa fiche, le membre reclique sur « Se présenter » : le formulaire
+  revient déjà rempli, et la fiche est réécrite au lieu d'être publiée en double.
+- Le bot a besoin, dans ce salon : Voir le salon, Envoyer des messages, Intégrer des
+  liens, Joindre des fichiers, Voir les anciens messages ; et Créer des fils publics
+  pour le fil sous chaque fiche (sans elle, la fiche est publiée sans fil).
+- Aucun lien n'est accepté dans une fiche. Seul son auteur la modifie : « Modifier
+  l'embed » est refusé dessus, même pour le staff (qui peut toujours la supprimer).
+- Sans base de données, le bot retrouve la fiche d'un membre parmi les 100 derniers
+  messages du salon. Dans un salon très actif, une vieille fiche n'est plus retrouvée :
+  le membre en publie alors une nouvelle. Garde ce salon pour les présentations.
+- Pour les membres : ferme l'écriture du salon à @everyone, les fiches et les fils
+  suffisent (le bot, lui, garde le droit d'écrire).
+
+
+LES TICKETS
+-----------
+- Crée un salon « tickets » (ou « aide »), puis lance /ticket dedans, avec le rôle de
+  ton équipe en option. Le panneau propose quatre motifs : Aide, Signalement,
+  Partenariat, Autre.
+- Un membre clique, explique sa demande dans un formulaire, et un FIL PRIVÉ s'ouvre
+  dans ce salon : seuls lui, le rôle du staff et les personnes qui ont « Gérer les
+  fils » le voient.
+- Pour que le rôle du staff soit prévenu ET ajouté au fil, il doit être mentionnable
+  (Paramètres du serveur > Rôles > le rôle > « Autoriser tout le monde à @mentionner
+  ce rôle »). Sinon, donne « Gérer les fils » à ton équipe dans ce salon.
+- « Fermer le ticket » : l'auteur, le rôle du staff, ou qui peut gérer les fils ou les
+  messages. Le fil est verrouillé et rangé ; il reste lisible dans les fils archivés.
+- Un seul ticket ouvert par motif et par membre, et une pause de 30 secondes entre deux
+  ouvertures.
+- Le bot a besoin, dans ce salon : Voir le salon, Envoyer des messages, Intégrer des
+  liens, Créer des fils privés, Envoyer des messages dans les fils, Gérer les fils.
+- Le panneau se personnalise : clic droit dessus > Applications > Modifier l'embed. Ses
+  boutons restent.
+- Le bot ne garde pas de copie des tickets (il ne lit pas les messages) : l'historique
+  d'un ticket, c'est son fil, gardé par Discord.
+
+
+LA BOÎTE À IDÉES
+----------------
+- Crée un salon « suggestions », puis lance /suggestion dedans. Le panneau et son
+  bouton « Proposer une idée » apparaissent.
+- Un membre clique et écrit son idée : elle est publiée dans le salon, avec les deux
+  réactions du vote (pour, contre) et un fil pour en discuter. Le panneau redescend
+  sous la dernière idée.
+- Avant de publier, le bot compare l'idée aux dernières du salon. Si une idée proche
+  existe déjà, il le dit sur la fiche et à l'auteur, avec le lien : mieux vaut voter
+  pour elle que la proposer deux fois. L'idée est publiée quand même.
+- Le staff (Gérer les messages) répond avec les trois boutons sous l'idée : En cours,
+  Accepter, Refuser. La fiche change de couleur, note qui a répondu et les votes du
+  moment, et l'auteur est prévenu dans le fil de son idée.
+- Le bot a besoin, dans ce salon : Voir le salon, Envoyer des messages, Intégrer des
+  liens, Ajouter des réactions, Voir les anciens messages ; et Créer des fils publics
+  pour le fil sous chaque idée (sans elle, l'idée est publiée sans fil).
+- Aucun lien n'est accepté dans une idée, et une pause d'une minute sépare deux idées
+  de la même personne. Le texte d'une idée reste celui du membre : « Modifier l'embed »
+  est refusé dessus (le staff peut toujours supprimer le message).
+- Sans base de données : les votes sont des réactions, gardées par Discord (un membre
+  peut donc cocher les deux), et les doublons se cherchent parmi les 100 derniers
+  messages du salon. Garde ce salon pour les idées, fermé à l'écriture pour @everyone.
 
 
 LE SALON PIÈGE
@@ -144,14 +244,18 @@ CE QU'IL FAUT SAVOIR
   pour qu'un panneau ne donne jamais ces pouvoirs à tout le monde.
 - Partenariats : la pub est publiée telle quelle, mais elle ne notifie personne (un
   @everyone collé dedans reste du texte). Seul le remerciement prévient le rôle choisi.
+- /lock et /unlock touchent à la permission « Envoyer des messages » de @everyone dans
+  le salon : le bot doit avoir « Gérer les permissions » (Gérer les rôles) dans ce salon.
+- /clear ne supprime pas les messages de plus de 14 jours : c'est une limite de Discord.
 - Images : la police Outfit voyage dans utils\polices-outfit.js. Les émojis standards
-  sont retirés des citations (la police ne les connaît pas).
+  sont retirés des citations et des passeports (la police ne les connaît pas).
 - Mémoire : le bot ne garde aucun message et très peu de membres en mémoire, pour tenir
   sur un petit hébergeur même dans beaucoup de serveurs.
-- Au-delà de 100 serveurs, Discord demande de faire vérifier le bot (pièce d'identité du
-  propriétaire). Comme le bot n'utilise aucun accès privilégié, il n'y a rien d'autre à
-  justifier. Il faudra une page « conditions » et une page « confidentialité » : le
-  texte du bouton « Vie privée » de /help peut servir de base.
+- Ce qu'un bot sans base de données ne peut pas faire : niveaux et XP, économie,
+  anniversaires, avertissements, compteurs. Ces systèmes ont besoin de se souvenir.
+- Le bot est vérifié par Discord (4 octobre 2026). Ses pages « conditions » et
+  « confidentialité » sont sur le site : gifnelio.netlify.app/poulpi-conditions et
+  gifnelio.netlify.app/poulpi-confidentialite.
 - Rien n'a pu être lancé avec Node sur ce PC : le code est vérifié dans Chrome contre un
   faux Discord (voir plus bas). Le premier démarrage sur l'hébergeur est le vrai essai.
 
@@ -162,5 +266,6 @@ VÉRIFIER LE CODE APRÈS UNE MODIFICATION (sans Node)
      powershell -ExecutionPolicy Bypass -File "..\..\Site gifnelio - outils\serveur-local.ps1" -Racine ".." -Essais "essais" -Port 8651
 2. Dans Git Bash, depuis le dossier « outils » :
      bash verif.sh
-   La dernière ligne doit dire « 0 echec(s) » (246 essais).
+   La dernière ligne doit dire « 0 echec(s) » (404 essais).
 3. Pour voir les images que le bot fabrique : http://localhost:8651/__apercu.html
+   (le passeport seul : http://localhost:8651/__apercu.html?vues=passeport,passeportSans)
