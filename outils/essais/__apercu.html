@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <title>Aperçu</title>
-<!-- Montre les images que le bot fabrique (citation, fiche de couleur), dessinées par
+<!-- Montre les images que le bot fabrique (citation, fiche de couleur, passeport), dessinées par
      le vrai code du bot avec la vraie police, dans Chrome. Sert à juger le rendu à l'œil.
      Fichier d'essai : il ne part pas sur l'hébergeur. -->
 <style>
@@ -47,6 +47,7 @@ for (const [fichier, graisse] of [['Outfit-Medium.ttf', '500'], ['Outfit-Bold.tt
 const Citation = charger('commands/citation.js');
 const Couleur = charger('commands/couleur.js');
 const Couleurs = charger('utils/couleurs.js');
+const Passeport = charger('utils/passeport.js');
 
 // Un avatar d'essai : un disque dessiné
 const avatar = toile(128, 128);
@@ -62,6 +63,9 @@ const vues = {
   couleur: () => Couleur.dessiner(Couleurs.lire(p.get('code') || '#f0795a')),
   sombre: () => Couleur.dessiner(Couleurs.lire('#10201a')),
   claire: () => Couleur.dessiner(Couleurs.lire('#ede6d6')),
+  passeport: () => Passeport.dessiner({ avatar, nom: 'Léa la Tortue', troisMots: 'curieuse, calme, gourmande', arriveTs: Date.UTC(2025, 5, 1, 10), delivreTs: Date.UTC(2026, 9, 4, 10), userId: '1700000000000001003', serveur: 'Palama' }),
+  passeportSans: () => Passeport.dessiner({ avatar: null, nom: 'Tom', troisMots: 'grand', arriveTs: Date.UTC(2026, 0, 9, 10), delivreTs: Date.UTC(2026, 9, 4, 10), userId: '1700000000000001004', serveur: "Le serveur d'essai" }),
+  passeportLong: () => Passeport.dessiner({ avatar, nom: 'Un pseudo vraiment très très long 😀', troisMots: "J'aime les longues phrases sans aucune virgule dedans", arriveTs: null, delivreTs: Date.UTC(2026, 9, 4, 10), userId: '', serveur: 'Un nom de serveur extrêmement long pour voir la coupe' }),
 };
 for (const nom of (p.get('vues') || 'citation,courte,longue,couleur,sombre,claire').split(',')) document.body.append(vues[nom]());
 document.title = 'PRET';

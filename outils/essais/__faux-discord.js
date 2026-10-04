@@ -14,7 +14,7 @@ export const PermissionFlagsBits = {
   UseExternalEmojis: bit(18), ViewGuildInsights: bit(19), Connect: bit(20), Speak: bit(21), MuteMembers: bit(22),
   DeafenMembers: bit(23), MoveMembers: bit(24), ChangeNickname: bit(26), ManageNicknames: bit(27), ManageRoles: bit(28),
   ManageWebhooks: bit(29), ManageEmojisAndStickers: bit(30), ManageGuildExpressions: bit(30), UseApplicationCommands: bit(31),
-  ManageEvents: bit(33), ManageThreads: bit(34), SendMessagesInThreads: bit(38), ModerateMembers: bit(40), SendPolls: bit(49),
+  ManageEvents: bit(33), ManageThreads: bit(34), CreatePublicThreads: bit(35), CreatePrivateThreads: bit(36),SendMessagesInThreads: bit(38), ModerateMembers: bit(40), SendPolls: bit(49),
 };
 
 export class PermissionsBitField {
@@ -53,7 +53,7 @@ export const ButtonStyle = { Primary: 1, Secondary: 2, Success: 3, Danger: 4, Li
 export const TextInputStyle = { Short: 1, Paragraph: 2 };
 export const ComponentType = { ActionRow: 1, Button: 2, StringSelect: 3, TextInput: 4 };
 export const ApplicationCommandType = { ChatInput: 1, User: 2, Message: 3 };
-export const ChannelType = { GuildText: 0, GuildVoice: 2, GuildAnnouncement: 5, PublicThread: 11, GuildStageVoice: 13 };
+export const ChannelType = { GuildText: 0, GuildVoice: 2, GuildAnnouncement: 5, PublicThread: 11, PrivateThread: 12, GuildStageVoice: 13, GuildForum: 15 };
 export const PollLayoutType = { Default: 1 };
 export const ActivityType = { Playing: 0, Listening: 2, Custom: 4 };
 // Les accès non privilégiés dont le bot se sert. MessageContent (privilégié) n'existe pas ici :
@@ -219,6 +219,7 @@ export class ButtonBuilder {
   setStyle(s) { exiger([1, 2, 3, 4, 5].includes(s), 'style de bouton inconnu'); this.data.style = s; return this; }
   setURL(u) { exiger(adresseValable(u, ['http:', 'https:', 'discord:']) && longueur(u) <= 512, `lien de bouton refusé : ${u}`); this.data.url = u; return this; }
   setEmoji(e) { const lu = lireEmoji(e); exiger(lu && (lu.id || lu.name), `émoji de bouton refusé : ${e}`); this.data.emoji = lu; return this; }
+  setDisabled(v = true) { exiger(typeof v === 'boolean', 'setDisabled attend un booléen'); this.data.disabled = v; return this; }
   toJSON() {
     const d = { ...this.data };
     exiger(d.style, 'bouton sans style');
@@ -376,6 +377,8 @@ export class Client {
     };
     this._emojis = emojis;
     this.declarees = null;
+    this.ws = { ping: 42.4 };
+    this.uptime = 3 * 3600000 + 5 * 60000;
     this.presence = null;
     this.jeton = null;
     this.user = { id: '1500000000000000001', tag: 'Bot#0001', setPresence: (p) => { this.presence = p; }, displayAvatarURL: (o = {}) => `https://cdn.discordapp.com/avatars/1500000000000000001/logo.webp?size=${o.size || 128}` };

@@ -7,6 +7,7 @@ import * as F from './__faux-discord.js';
 const P = F.PermissionFlagsBits;
 let compteur = 1700000000000000000n;
 const identifiant = () => String(compteur++);
+const QUATORZE_JOURS = 14 * 86400000;
 
 /**
  * Une rangée telle que le bot la relit dans un message : ses composants se lisent
@@ -18,7 +19,7 @@ function rangeeRecue(envoyee) {
   return {
     type: 1,
     components: brut.components.map((c) => ({
-      type: c.type, customId: c.custom_id, label: c.label, style: c.style, url: c.url, emoji: c.emoji,
+      type: c.type, customId: c.custom_id, label: c.label, style: c.style, url: c.url, emoji: c.emoji, disabled: Boolean(c.disabled),
       options: c.options, placeholder: c.placeholder, minValues: c.min_values, maxValues: c.max_values,
     })),
     toJSON: () => JSON.parse(JSON.stringify(brut)),
@@ -40,7 +41,10 @@ export function creerMonde(client) {
   const membres = new Map();
   const guild = {
     id: '1400000000000000000', name: "Serveur d'essai", ownerId: 'proprio',
-    roles: { cache: new F.Collection() }, channels: { cache: new F.Collection() }, voiceStates: { cache: new F.Collection() },
+    memberCount: 1234, createdTimestamp: Date.UTC(2024, 0, 15), premiumSubscriptionCount: 7, premiumTier: 1,
+    roles: { cache: new F.Collection(), get everyone() { return guild.roles.cache.get(guild.id); } },
+    channels: { cache: new F.Collection() }, voiceStates: { cache: new F.Collection() },
+    emojis: { cache: new F.Collection([['1', {}], ['2', {}], ['3', {}]]) },
     members: {
       me: null,
       fetch: async (id) => { const m = membres.get(id); if (!m) throw Object.assign(new Error('Unknown Member'), { code: 10007 }); return m; },
@@ -67,8 +71,12 @@ export function creerMonde(client) {
   function membre(id, nom, roles = [], plus = {}) {
     const ids = new Set(roles.map((r) => r.id));
     const m = {
-      id, guild, client, displayName: plus.surnom || nom,
-      user: { id, client, username: nom.toLowerCase(), globalName: nom, bot: Boolean(plus.bot), avatar: plus.avatar || 'abc', displayAvatarURL: (o = {}) => `https://cdn.discordapp.com/avatars/${id}/${plus.avatar || 'abc'}.${o.extension || (String(plus.avatar).startsWith('a_') && !o.forceStatic ? 'gif' : 'webp')}?size=${o.size || 128}` },
+      id, guild, client, displayName: plus.surnom || nom, joinedTimestamp: plus.arrivee ?? Date.UTC(2025, 5, 1),
+      user: {
+        id, client, username: nom.toLowerCase(), globalName: nom, bot: Boolean(plus.bot), avatar: plus.avatar || 'abc', createdTimestamp: Date.UTC(2020, 2, 10),
+        displayAvatarURL: (o = {}) => `https://cdn.discordapp.com/avatars/${id}/${plus.avatar || 'abc'}.${o.extension || (String(plus.avatar).startsWith('a_') && !o.forceStatic ? 'gif' : 'webp')}?size=${o.size || 128}`,
+        toString() { return `<@${id}>`; },
+      },
       avatarURL: (o = {}) => (plus.avatarServeur ? `https://cdn.discordapp.com/guilds/1/users/${id}/avatars/${plus.avatarServeur}.webp?size=${o.size || 128}` : null),
       voice: { channelId: null },
       roles: {
@@ -90,10 +98,50 @@ export function creerMonde(client) {
     const messages = new Map();
     const s = {
       id: identifiant(), name: nom, guild, client, type: plus.type ?? 0, topic: plus.sujet ?? null, sujets: [],
+      verrou: false, rateLimitPerUser: 0,
       isThread: () => Boolean(plus.fil), isTextBased: () => plus.texte !== false,
-      // Les droits d'un salon : ceux du serveur, moins ce que ce salon retire
-      permissionsFor: (m) => new F.PermissionsBitField(m.permissions.has(P.Administrator) ? m.permissions.bitfield : m.permissions.bitfield & ~(plus.retire?.(m) ?? 0n)),
-      messages: { fetch: async (id) => { const m = messages.get(id); if (!m) throw Object.assign(new Error('Unknown Message'), { code: 10008 }); return m; } },
+      // Les droits d'un salon : ceux du serveur, moins ce que ce salon retire. Verrouillé,
+      // @everyone n'y écrit plus (un administrateur, si). `x` est un membre ou un rôle.
+      permissionsFor: (x) => {
+        let bits = x.permissions.bitfield;
+        if (!x.permissions.has(P.Administrator)) {
+          bits &= ~(plus.retire?.(x) ?? 0n);
+          if (s.verrou) bits &= ~P.SendMessages;
+        }
+        return new F.PermissionsBitField(bits);
+      },
+      permissionOverwrites: {
+        edit: async (cible, permissions, options = {}) => {
+          if (plus.permissionsFigees) throw Object.assign(new Error('Missing Permissions'), { code: 50013 });
+          if (cible.id === guild.id && 'SendMessages' in permissions) s.verrou = permissions.SendMessages === false;
+          journal.push(['permissions', s.id, cible.id, permissions, options.reason]);
+        },
+      },
+      setRateLimitPerUser: async (secondes, raison) => { s.rateLimitPerUser = secondes; journal.push(['lent', s.id, secondes, raison]); return s; },
+      messages: {
+        // Un message par son identifiant, ou les derniers ({ limit }), du plus récent au plus ancien
+        fetch: async (demande) => {
+          if (demande && typeof demande === 'object') {
+            const c = new F.Collection();
+            for (const m of [...messages.values()].reverse().slice(0, demande.limit ?? 50)) c.set(m.id, m);
+            return c;
+          }
+          const m = messages.get(demande);
+          if (!m) throw Object.assign(new Error('Unknown Message'), { code: 10008 });
+          return m;
+        },
+      },
+      // Suppression en bloc : un nombre (les derniers) ou une liste ; les messages de plus de 14 jours sont laissés
+      bulkDelete: async (quoi, sansLesVieux) => {
+        const vises = typeof quoi === 'number' ? [...messages.values()].reverse().slice(0, quoi) : [...quoi];
+        const supprimes = new F.Collection();
+        for (const m of vises) {
+          if (sansLesVieux && Date.now() - m.createdAt.getTime() > QUATORZE_JOURS) continue;
+          m.supprime = true; messages.delete(m.id); supprimes.set(m.id, m);
+        }
+        journal.push(['purge', s.id, supprimes.size]);
+        return supprimes;
+      },
       send: async (charge) => { if (plus.muet) throw Object.assign(new Error('Missing Permissions'), { code: 50013 }); return poster(s, client.user.id, F.validerMessage(charge)); },
       setTopic: async (texte, raison) => {
         if (texte.length > 1024) throw new Error('sujet trop long');
@@ -101,9 +149,32 @@ export function creerMonde(client) {
         s.topic = texte; s.sujets.push(texte); journal.push(['sujet', s.id, texte, raison]);
         return s;
       },
+      // Les fils du salon : un ticket en ouvre un (privé), et la liste des fils actifs se relit
+      fils: [],
+      threads: {
+        create: async (o) => {
+          if (!(typeof o.name === 'string' && [...o.name].length >= 1 && [...o.name].length <= 100)) throw new Error('nom de fil refusé');
+          if (![11, 12].includes(o.type ?? 11)) throw new Error('type de fil inconnu');
+          if (o.type === 12 && s.type !== 0) throw Object.assign(new Error('Cannot create private thread here'), { code: 50024 });
+          const f = salon(o.name, { fil: true, type: o.type ?? 11, retire: plus.retire });
+          Object.assign(f, {
+            parentId: s.id, locked: false, archived: false, creation: o, membresAjoutes: [],
+            members: { add: async (id) => { f.membresAjoutes.push(id); } },
+            setLocked: async (v, raison) => { f.locked = v; journal.push(['fil-verrou', f.id, v, raison]); return f; },
+            setArchived: async (v, raison) => { f.archived = v; journal.push(['fil-archive', f.id, v, raison]); return f; },
+          });
+          s.fils.push(f);
+          journal.push(['fil', s.id, f.id, o]);
+          return f;
+        },
+        fetchActive: async () => { const c = new F.Collection(); for (const f of s.fils) if (!f.archived) c.set(f.id, f); return { threads: c }; },
+      },
       toString() { return `<#${this.id}>`; },
       _messages: messages,
     };
+    // Un salon vocal ou un fil : pas de suppression en bloc, de permissions propres ni de fils dans ces essais
+    if (plus.texte === false) { delete s.bulkDelete; delete s.setRateLimitPerUser; delete s.threads; }
+    if (plus.fil) { delete s.permissionOverwrites; delete s.threads; }
     guild.channels.cache.set(s.id, s);
     client.channels.cache.set(s.id, s);
     return s;
@@ -114,7 +185,7 @@ export function creerMonde(client) {
     const m = {
       id: identifiant(), channelId: s.id, channel: s, guild, guildId: guild.id, client,
       author: plus.auteur || { id: auteurId, username: 'auteur', globalName: 'Auteur', bot: auteurId === client.user.id, displayAvatarURL: () => 'https://cdn.discordapp.com/embed/avatars/0.png' },
-      member: plus.membre || null, createdAt: plus.date || new Date('2026-10-03T12:00:00Z'),
+      member: plus.membre || null, createdAt: plus.date || new Date(Date.now() - 3600000),
       webhookId: plus.webhook || null, system: Boolean(plus.systeme), supprime: false,
       mentions: { users: new F.Collection(), members: new F.Collection() },
       reactions: { cache: new F.Collection() },
@@ -133,6 +204,15 @@ export function creerMonde(client) {
       },
       delete: async () => { m.supprime = true; s._messages.delete(m.id); journal.push(['delete', m.id]); },
       reply: async (charge) => { if (plus.sansReponse) throw Object.assign(new Error('Cannot reply'), { code: 160002 }); const v = F.validerMessage(charge); m.envois.push(v); journal.push(['reply', m.id, v]); return poster(s, client.user.id, v); },
+      // Un fil sous un message (les présentations)
+      startThread: async (o) => {
+        if (!s.permissionsFor(guild.members.me).has(P.CreatePublicThreads)) throw Object.assign(new Error('Missing Permissions'), { code: 50013 });
+        if (!(typeof o.name === 'string' && [...o.name].length >= 1 && [...o.name].length <= 100)) throw new Error('nom de fil refusé');
+        m.fil = o; journal.push(['fil-message', m.id, o]);
+        // Comme dans le vrai discord.js : le fil d'un message se retrouve par message.thread, et le bot y écrit
+        m.thread = salon(o.name, { fil: true, type: 11 });
+        return m.thread;
+      },
       react: async (emoji) => { reagir(m, emoji, [{ id: client.user.id, bot: true }]); journal.push(['react', m.id, emoji]); },
     };
     s._messages.set(m.id, m);
@@ -184,7 +264,19 @@ export function creerMonde(client) {
       reply: async (charge) => { if (i.replied || i.deferred) throw new Error('InteractionAlreadyReplied'); i.replied = true; i.reponses.push({ sorte: 'reply', charge: F.validerMessage(charge), prive: Boolean((charge.flags || 0) & 64) }); },
       deferReply: async (o = {}) => { if (i.replied || i.deferred) throw new Error('InteractionAlreadyReplied'); i.deferred = true; i.attentePrivee = Boolean(o.ephemeral) || Boolean((o.flags || 0) & 64); i.reponses.push({ sorte: 'deferReply', options: o }); },
       deferUpdate: async () => { if (i.replied || i.deferred) throw new Error('InteractionAlreadyReplied'); i.deferred = true; i.reponses.push({ sorte: 'deferUpdate' }); },
-      update: async (charge) => { if (i.replied || i.deferred) throw new Error('InteractionAlreadyReplied'); i.replied = true; i.reponses.push({ sorte: 'update', charge }); },
+      // Le message cliqué est remplacé : il est vérifié comme un envoi, puis vraiment changé
+      update: async (charge) => {
+        if (i.replied || i.deferred) throw new Error('InteractionAlreadyReplied');
+        i.replied = true;
+        const v = F.validerMessage({ content: message?.content || undefined, embeds: message?.embeds, components: message?.components, ...charge });
+        i.reponses.push({ sorte: 'update', charge: v });
+        if (message) {
+          const neuf = recu(v);
+          if (charge.content !== undefined) message.content = neuf.content;
+          if (charge.embeds) message.embeds = neuf.embeds;
+          if (charge.components) message.components = neuf.components;
+        }
+      },
       editReply: async (charge) => { if (!i.replied && !i.deferred) throw new Error('InteractionNotReplied'); i.replied = true; const v = F.validerMessage({ content: message?.content || undefined, ...charge }); i.reponses.push({ sorte: 'editReply', charge: v, prive: Boolean(i.attentePrivee) }); if (message && i.reponses.some((r) => r.sorte === 'deferUpdate')) { if (charge.content !== undefined) message.content = charge.content; } },
       followUp: async (charge) => { if (!i.replied && !i.deferred) throw new Error('InteractionNotReplied'); i.reponses.push({ sorte: 'followUp', charge: F.validerMessage(charge), prive: Boolean((charge.flags || 0) & 64) }); },
       showModal: async (modal) => { if (i.replied || i.deferred) throw new Error('InteractionAlreadyReplied'); i.replied = true; i.reponses.push({ sorte: 'showModal', modal: modal.toJSON() }); },
