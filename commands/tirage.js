@@ -1,10 +1,11 @@
 // ─────────────────────────────────────────────────────────────
 //  tirage.js — tirer au sort
 //
-//  /tirage liste     parmi des noms écrits dans la commande
-//  /tirage vocal     parmi les personnes d'un salon vocal
+//  /tirage noms:Léa, Tom, Inès    parmi des noms écrits dans la commande
+//  /tirage                        sans nom : parmi les personnes du salon
+//                                 vocal où l'on se trouve
 //  clic droit > Applications > Tirer au sort (réactions)
-//                    parmi les personnes qui ont réagi à un message
+//                                 parmi les personnes qui ont réagi à un message
 //
 //  Aucune liste n'est gardée : les participants sont dans la commande,
 //  dans le salon vocal, ou dans les réactions du message.
@@ -19,7 +20,6 @@ const {
   ButtonBuilder,
   ButtonStyle,
   PermissionFlagsBits,
-  ChannelType,
 } = require('discord.js');
 const config = require('../config');
 const { tirer } = require('../utils/hasard');
@@ -36,24 +36,14 @@ const data = new SlashCommandBuilder()
   .setName('tirage')
   .setDescription('Tire au sort un ou plusieurs gagnants')
   .setDMPermission(false)
-  .addSubcommand((sous) =>
-    sous
-      .setName('liste')
-      .setDescription('Parmi des noms que tu écris, séparés par des virgules')
-      .addStringOption((o) => o.setName('noms').setDescription('Les noms, séparés par des virgules : Léa, Tom, Inès').setRequired(true).setMaxLength(3000))
-      .addIntegerOption((o) => o.setName('gagnants').setDescription('Combien de gagnants (par défaut : 1)').setMinValue(1).setMaxValue(25))
-      .addStringOption((o) => o.setName('titre').setDescription('Le titre du tirage (facultatif)').setMaxLength(100)))
-  .addSubcommand((sous) =>
-    sous
-      .setName('vocal')
-      .setDescription('Parmi les personnes présentes dans un salon vocal')
-      .addChannelOption((o) => o.setName('salon').setDescription('Le salon vocal (par défaut : celui où tu es)').addChannelTypes(ChannelType.GuildVoice, ChannelType.GuildStageVoice))
-      .addIntegerOption((o) => o.setName('gagnants').setDescription('Combien de gagnants (par défaut : 1)').setMinValue(1).setMaxValue(25)));
+  .addStringOption((o) => o.setName('noms').setDescription('Des noms séparés par des virgules. Vide : les personnes de ton salon vocal').setMaxLength(3000))
+  .addIntegerOption((o) => o.setName('gagnants').setDescription('Combien de gagnants (par défaut : 1)').setMinValue(1).setMaxValue(25));
 
 async function execute(interaction) {
   if (horsServeur(interaction)) return;
-  if (interaction.options.getSubcommand() === 'vocal') await tirageVocal(interaction);
-  else await tirageListe(interaction);
+  // Avec des noms : parmi eux. Sans : parmi les personnes du salon vocal où l'on est.
+  if ((interaction.options.getString('noms') || '').trim()) await tirageListe(interaction);
+  else await tirageVocal(interaction);
 }
 
 async function tirageListe(interaction) {
@@ -76,7 +66,7 @@ async function tirageListe(interaction) {
   const gagnants = tirer(noms, combien);
   const embed = new EmbedBuilder()
     .setColor(config.couleur)
-    .setTitle(`${E('de')} ${brut(interaction.options.getString('titre') || 'Tirage au sort')}`.slice(0, 256))
+    .setTitle(`${E('de')} Tirage au sort`)
     // Les noms sont écrits par un membre : ils s'affichent tels quels, sans mise en forme ni lien déguisé
     .setDescription((gagnants.length > 1 ? gagnants.map((nom, i) => `**${i + 1}.** ${brut(nom)}`).join('\n') : `**${brut(gagnants[0])}**`).slice(0, 4000))
     .setFooter({ text: `Parmi ${pluriel(noms.length, 'nom')}` });
@@ -85,9 +75,9 @@ async function tirageListe(interaction) {
 
 async function tirageVocal(interaction) {
   const { guild } = interaction;
-  const salon = interaction.options.getChannel('salon') || guild.channels.cache.get(interaction.member.voice?.channelId);
+  const salon = guild.channels.cache.get(interaction.member.voice?.channelId);
   if (!salon) {
-    await refuser(interaction, 'Rejoins un salon vocal, ou choisis-le avec l\'option `salon`.');
+    await refuser(interaction, 'Écris des noms (`noms: Léa, Tom, Inès`), ou rejoins un salon vocal pour tirer au sort parmi les personnes présentes.');
     return;
   }
   const presents = [...guild.voiceStates.cache.values()].filter((etat) => etat.channelId === salon.id).map((etat) => etat.id);

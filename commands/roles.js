@@ -1,9 +1,12 @@
 // ─────────────────────────────────────────────────────────────
-//  roles.js — /roles panneau : des rôles en libre-service
+//  roles.js — /roles : des rôles en libre-service
 //
 //  Le staff pose un panneau ; chaque membre prend ou rend un rôle d'un
-//  clic. Rien n'est gardé par le bot : l'identifiant du rôle est inscrit
-//  dans le bouton (« role:p:123… »), et c'est Discord qui garde le message.
+//  clic. La commande tient en deux champs : un titre, et les rôles, qu'on
+//  mentionne à la suite (« @Rouge @Bleu @Vert »).
+//
+//  Rien n'est gardé par le bot : l'identifiant du rôle est inscrit dans le
+//  bouton (« role:p:123… »), et c'est Discord qui garde le message.
 //
 //  Garde-fous d'un bot public : un panneau ne distribue jamais un rôle qui
 //  donne des pouvoirs (administration, modération), ni un rôle placé plus
@@ -25,7 +28,7 @@ const config = require('../config');
 const { E } = require('../utils/emojis');
 const { patienterEnPrive, accuserLeClic, direEnPrive, refuser, horsServeur, expliquer } = require('../utils/reponses');
 
-const MAX_ROLES = 10; // un menu déroulant en accepte 25, deux rangées de boutons suffisent à la plupart des serveurs
+const MAX_ROLES = 20; // quatre rangées de cinq boutons, ou un menu déroulant
 const RAISON = 'Panneau de rôles';
 
 /** Les permissions qu'un panneau en libre-service ne doit jamais distribuer */
@@ -37,7 +40,7 @@ const POUVOIRS = [
 ].map((nom) => PermissionFlagsBits[nom]).filter(Boolean);
 
 /**
- * Pourquoi ce rôle ne peut pas être distribué par un panneau ('' s'il peut l'être).
+ * Pourquoi ce rôle ne peut pas être distribué par le bot ('' s'il peut l'être).
  * @param {import('discord.js').Role} role
  * @param {import('discord.js').GuildMember} [auteur] - à la création : la personne qui pose le panneau
  */
@@ -63,40 +66,24 @@ function rolesDuPanneau(message) {
   return ids.filter(Boolean);
 }
 
-const couleurDe = (texte) => {
-  const m = /^#?([0-9a-f]{6})$/i.exec(String(texte || '').trim());
-  return m ? parseInt(m[1], 16) : null;
-};
+/** Les refus, sans dépasser la longueur d'un message : les premiers, puis le compte des autres */
+function listeDesRefus(refuses, max = 5) {
+  const lignes = refuses.slice(0, max);
+  const reste = refuses.length - lignes.length;
+  if (reste > 0) lignes.push(`… et ${reste} autre${reste > 1 ? 's' : ''}.`);
+  return lignes.join('\n');
+}
 
-/* ═══════════ /roles panneau ═══════════ */
+/* ═══════════ /roles ═══════════ */
 const data = new SlashCommandBuilder()
   .setName('roles')
-  .setDescription('Des rôles que les membres prennent eux-mêmes')
+  .setDescription('Pose un panneau : chacun prend ou rend un rôle d\'un clic')
   .setDMPermission(false)
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
-  .addSubcommand((sous) => {
-    sous
-      .setName('panneau')
-      .setDescription('Pose un panneau : chacun prend ou rend un rôle d\'un clic')
-      .addStringOption((o) => o.setName('titre').setDescription('Le titre du panneau').setRequired(true).setMaxLength(100))
-      .addRoleOption((o) => o.setName('role1').setDescription('Le premier rôle proposé').setRequired(true));
-    for (let i = 2; i <= MAX_ROLES; i++) {
-      sous.addRoleOption((o) => o.setName(`role${i}`).setDescription(`Rôle n° ${i} (facultatif)`));
-    }
-    return sous
-      .addStringOption((o) => o.setName('texte').setDescription('Le texte sous le titre (facultatif)').setMaxLength(1000))
-      .addStringOption((o) =>
-        o.setName('mode').setDescription('Combien de rôles du panneau un membre peut avoir').addChoices(
-          { name: 'Plusieurs rôles à la fois', value: 'p' },
-          { name: 'Un seul rôle à la fois', value: 'u' },
-        ))
-      .addStringOption((o) =>
-        o.setName('forme').setDescription('Des boutons, ou un menu déroulant').addChoices(
-          { name: 'Boutons', value: 'boutons' },
-          { name: 'Menu déroulant', value: 'menu' },
-        ))
-      .addStringOption((o) => o.setName('couleur').setDescription('La couleur du panneau, par exemple #70af5c').setMaxLength(7));
-  });
+  .addStringOption((o) => o.setName('titre').setDescription('Le titre du panneau').setRequired(true).setMaxLength(100))
+  .addStringOption((o) => o.setName('roles').setDescription('Les rôles à proposer, mentionnés à la suite : @Rouge @Bleu @Vert').setRequired(true).setMaxLength(1000))
+  .addBooleanOption((o) => o.setName('un_seul').setDescription('Un seul de ces rôles à la fois ? (par défaut : non, plusieurs)'))
+  .addBooleanOption((o) => o.setName('menu').setDescription('Un menu déroulant au lieu de boutons ? (par défaut : des boutons)'));
 
 async function execute(interaction) {
   if (horsServeur(interaction)) return;
@@ -110,18 +97,25 @@ async function execute(interaction) {
     return;
   }
 
-  // Les rôles choisis, sans doublon, chacun contrôlé
+  // Les rôles mentionnés, dans l'ordre, sans doublon, chacun contrôlé
+  const mentionnes = [...new Set([...options.getString('roles').matchAll(/<@&(\d{17,20})>/g)].map((m) => m[1]))];
+  if (!mentionnes.length) {
+    await refuser(interaction, 'Écris les rôles en les mentionnant, à la suite : `@Rouge @Bleu @Vert`. Tape `@` puis choisis chaque rôle dans la liste.');
+    return;
+  }
   const roles = [];
   const refuses = [];
-  for (let i = 1; i <= MAX_ROLES; i++) {
-    const role = options.getRole(`role${i}`);
-    if (!role || roles.some((r) => r.id === role.id)) continue;
+  for (const id of mentionnes) {
+    const role = guild.roles.cache.get(id);
+    if (!role) continue;
     const raison = refusDuRole(role, auteur);
-    if (raison) refuses.push(`**${role.name}** : ${raison}.`);
-    else roles.push(role);
+    const nom = role.name.slice(0, 40);
+    if (raison) refuses.push(`**${nom}** : ${raison}.`);
+    else if (roles.length < MAX_ROLES) roles.push(role);
+    else refuses.push(`**${nom}** : un panneau porte ${MAX_ROLES} rôles au plus.`);
   }
   if (!roles.length) {
-    await refuser(interaction, `Aucun de ces rôles ne peut aller dans un panneau.\n${refuses.join('\n')}`);
+    await refuser(interaction, `Aucun de ces rôles ne peut aller dans un panneau.\n${listeDesRefus(refuses)}`);
     return;
   }
 
@@ -132,16 +126,16 @@ async function execute(interaction) {
     return;
   }
 
-  const mode = options.getString('mode') === 'u' ? 'u' : 'p';
-  const enMenu = options.getString('forme') === 'menu';
-  const texte = options.getString('texte')
-    || (enMenu
-      ? (mode === 'u' ? 'Choisis ton rôle dans le menu : un seul à la fois.' : 'Choisis tes rôles dans le menu. Choisis-en un de nouveau pour le rendre.')
-      : (mode === 'u' ? 'Clique pour prendre un rôle : un seul à la fois. Clique de nouveau pour le rendre.' : 'Clique sur un bouton pour prendre le rôle. Clique de nouveau pour le rendre.'));
+  const mode = options.getBoolean('un_seul') ? 'u' : 'p';
+  const enMenu = Boolean(options.getBoolean('menu'));
+  const consigne = enMenu
+    ? (mode === 'u' ? 'Choisis ton rôle dans le menu : un seul à la fois.' : 'Choisis tes rôles dans le menu. Choisis-en un de nouveau pour le rendre.')
+    : (mode === 'u' ? 'Clique pour prendre un rôle : un seul à la fois. Clique de nouveau pour le rendre.' : 'Clique sur un bouton pour prendre le rôle. Clique de nouveau pour le rendre.');
+  // Les rôles s'affichent dans leur couleur ; le texte se change ensuite par clic droit > Modifier l'embed
   const embed = new EmbedBuilder()
-    .setColor(couleurDe(options.getString('couleur')) ?? config.couleur)
+    .setColor(config.couleur)
     .setTitle(options.getString('titre'))
-    .setDescription(texte);
+    .setDescription(`${consigne}\n\n${roles.map((role) => `<@&${role.id}>`).join('\n')}`);
 
   const rangees = [];
   if (enMenu) {
@@ -169,8 +163,8 @@ async function execute(interaction) {
     await refuser(interaction, expliquer(e, "Le panneau n'a pas pu être posé."));
     return;
   }
-  const note = refuses.length ? `\nLaissés de côté :\n${refuses.join('\n')}` : '';
-  await direEnPrive(interaction, `${E('ok')} Panneau posé avec ${roles.length} rôle${roles.length > 1 ? 's' : ''}.${note}\nPour le retirer : supprime simplement le message.`);
+  const note = refuses.length ? `\nLaissés de côté :\n${listeDesRefus(refuses)}` : '';
+  await direEnPrive(interaction, `${E('ok')} Panneau posé avec ${roles.length} rôle${roles.length > 1 ? 's' : ''}.${note}\nPour changer son texte : clic droit dessus > Applications > Modifier l'embed. Pour le retirer : supprime le message.`);
 }
 
 /* ═══════════ Le clic sur un bouton : « role:<mode>:<identifiant du rôle> » ═══════════ */

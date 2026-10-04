@@ -1,6 +1,7 @@
 // ─────────────────────────────────────────────────────────────
 //  sondage.js — /sondage : un sondage Discord en une commande
 //
+//  Deux champs : la question, et les choix séparés par des virgules.
 //  C'est le sondage natif de Discord : c'est lui qui compte et garde les
 //  votes, le bot ne garde rien. La commande respecte les réglages du
 //  serveur : il faut avoir le droit de créer des sondages dans le salon.
@@ -9,19 +10,15 @@
 const { SlashCommandBuilder, PermissionFlagsBits, PollLayoutType } = require('discord.js');
 const { refuser, horsServeur, expliquer } = require('../utils/reponses');
 
-const MAX_CHOIX = 10;
+const MAX_CHOIX = 10; // la limite de Discord
+const MAX_LETTRES = 55; // la limite de Discord pour un choix
 
 const data = new SlashCommandBuilder()
   .setName('sondage')
   .setDescription('Lance un sondage dans ce salon')
   .setDMPermission(false)
   .addStringOption((o) => o.setName('question').setDescription('La question posée').setRequired(true).setMaxLength(300))
-  .addStringOption((o) => o.setName('choix1').setDescription('Premier choix').setRequired(true).setMaxLength(55))
-  .addStringOption((o) => o.setName('choix2').setDescription('Deuxième choix').setRequired(true).setMaxLength(55));
-for (let i = 3; i <= MAX_CHOIX; i++) {
-  data.addStringOption((o) => o.setName(`choix${i}`).setDescription(`Choix n° ${i} (facultatif)`).setMaxLength(55));
-}
-data
+  .addStringOption((o) => o.setName('choix').setDescription('Les choix, séparés par des virgules : Valorant, Fortnite, Minecraft').setRequired(true).setMaxLength(700))
   .addIntegerOption((o) =>
     o.setName('duree').setDescription('Combien de temps on peut voter (par défaut : 1 jour)').addChoices(
       { name: '1 heure', value: 1 },
@@ -33,6 +30,16 @@ data
     ))
   .addBooleanOption((o) => o.setName('plusieurs').setDescription('Peut-on cocher plusieurs choix ? (par défaut : non)'));
 
+/** « Valorant, Fortnite ; Minecraft » ➜ les choix, sans vide ni doublon */
+function lireChoix(texte) {
+  const choix = [];
+  for (const brut of String(texte || '').split(/[,;|\n]+/)) {
+    const propre = brut.trim();
+    if (propre && !choix.some((c) => c.toLowerCase() === propre.toLowerCase())) choix.push(propre);
+  }
+  return choix;
+}
+
 async function execute(interaction) {
   if (horsServeur(interaction)) return;
   const creer = PermissionFlagsBits.SendPolls;
@@ -40,14 +47,18 @@ async function execute(interaction) {
     await refuser(interaction, 'Tu n\'as pas la permission « Créer des sondages » dans ce salon.');
     return;
   }
-  // Les choix remplis, sans doublon
-  const choix = [];
-  for (let i = 1; i <= MAX_CHOIX; i++) {
-    const texte = (interaction.options.getString(`choix${i}`) || '').trim();
-    if (texte && !choix.includes(texte)) choix.push(texte);
-  }
+  const choix = lireChoix(interaction.options.getString('choix'));
   if (choix.length < 2) {
-    await refuser(interaction, 'Il faut au moins deux choix différents.');
+    await refuser(interaction, 'Il faut au moins deux choix différents, séparés par des virgules : `Valorant, Fortnite`.');
+    return;
+  }
+  if (choix.length > MAX_CHOIX) {
+    await refuser(interaction, `Discord accepte ${MAX_CHOIX} choix au plus : tu en as écrit ${choix.length}.`);
+    return;
+  }
+  const long = choix.find((c) => [...c].length > MAX_LETTRES);
+  if (long) {
+    await refuser(interaction, `Un choix fait ${MAX_LETTRES} caractères au plus. Celui-ci est trop long : « ${long.slice(0, 60)}… »`);
     return;
   }
   try {
@@ -65,4 +76,4 @@ async function execute(interaction) {
   }
 }
 
-module.exports = { commandes: [{ data, execute }] };
+module.exports = { commandes: [{ data, execute }], lireChoix };

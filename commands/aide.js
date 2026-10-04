@@ -1,8 +1,9 @@
 // ─────────────────────────────────────────────────────────────
-//  aide.js — /aide et /confidentialite
+//  aide.js — /help
 //
-//  /aide montre ce que le bot sait faire, avec les liens pour l'inviter
-//  et pour demander de l'aide. /confidentialite dit ce qu'il garde : rien.
+//  /help montre ce que le bot sait faire, avec les liens pour l'inviter
+//  et pour demander de l'aide. Son bouton « Vie privée » dit ce qu'il
+//  garde : rien.
 // ─────────────────────────────────────────────────────────────
 
 const {
@@ -27,7 +28,7 @@ function lienInvitation(client) {
 }
 
 /**
- * Une commande écrite de façon cliquable (« </roles panneau:123> ») quand
+ * Une commande écrite de façon cliquable (« </trap installer:123> ») quand
  * Discord connaît son identifiant, sinon en simple texte.
  */
 function commande(client, nom) {
@@ -46,34 +47,33 @@ function embedAide(client) {
     .setThumbnail(client.user.displayAvatarURL({ size: 256 }))
     .addFields(
       {
-        name: `${E('roles')} Rôles à boutons`,
-        value: `${c('roles panneau')} : un panneau où chacun prend ou rend un rôle d'un clic (boutons ou menu).`,
+        name: `${E('roles')} Rôles`,
+        value: `${c('roles')} : un panneau où chacun prend ou rend un rôle d'un clic. Tu donnes un titre et tu mentionnes les rôles.`,
       },
       {
-        name: `${E('encart')} Embeds et annonces`,
+        name: `${E('encart')} Annonces`,
         value:
-          `${c('embed creer')} : un bel encart, écrit dans un formulaire.\n` +
-          `${c('embed bouton')} : ajoute un bouton-lien sous un encart.\n` +
-          'Clic droit sur un encart > Applications > **Modifier l\'embed**.',
+          `${c('embed')} : un bel encart, écrit dans un formulaire. Clic droit dessus > Applications > **Modifier l'embed**.\n` +
+          `${c('partenariat')} : la pub d'un partenaire, puis le remerciement.`,
       },
       {
         name: `${E('sondage')} Sondages et tirages`,
         value:
-          `${c('sondage')} : un sondage Discord, jusqu'à 10 choix.\n` +
-          `${c('tirage liste')} et ${c('tirage vocal')} : un tirage au sort dans une liste ou dans un salon vocal.\n` +
+          `${c('sondage')} : une question, des choix séparés par des virgules.\n` +
+          `${c('tirage')} : parmi des noms, ou parmi ton salon vocal.\n` +
           `${c('giveaway')} : un cadeau à gagner, tirage à la fin du temps.\n` +
           'Clic droit sur un message > Applications > **Tirer au sort (réactions)**.',
       },
       {
-        name: `${E('image')} Images`,
-        value:
-          `${c('avatar')}, ${c('banniere')}, ${c('icone')}, ${c('emoji')} : en grand, avec les liens.\n` +
-          `${c('couleur')} : la fiche d'une couleur. ${c('qr')} : un QR code.\n` +
-          'Clic droit sur un message > Applications > **Citation en image**.',
+        name: `${E('interdit')} Sécurité`,
+        value: `${c('trap installer')} : un salon piège. Qui y écrit est banni aussitôt (bots de spam, comptes piratés).`,
       },
       {
-        name: `${E('cadenas')} Vie privée`,
-        value: `Je ne garde aucune donnée et je ne lis pas les messages de tes salons. Détail : ${c('confidentialite')}.`,
+        name: `${E('image')} Images`,
+        value:
+          `${c('avatar')}, ${c('icone')}, ${c('emoji')} : en grand, avec les liens.\n` +
+          `${c('couleur')} : la fiche d'une couleur. ${c('qr')} : un QR code.\n` +
+          'Clic droit sur un message > Applications > **Citation en image**.',
       },
     );
 }
@@ -83,33 +83,32 @@ function boutonsAide(client) {
     new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel("M'ajouter à un serveur").setEmoji(E('poulpi')).setURL(lienInvitation(client)),
     new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel("Serveur d'aide").setURL(config.liens.aide),
     new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Le studio GIF').setURL(config.liens.site),
+    new ButtonBuilder().setStyle(ButtonStyle.Secondary).setCustomId('aide:vie').setLabel('Vie privée').setEmoji(E('cadenas')),
   );
 }
 
-const aide = {
-  data: new SlashCommandBuilder().setName('aide').setDescription('Ce que je sais faire, et comment m\'ajouter à ton serveur'),
+const help = {
+  data: new SlashCommandBuilder().setName('help').setDescription('Ce que je sais faire, et comment m\'ajouter à ton serveur'),
   async execute(interaction) {
     await interaction.reply({ embeds: [embedAide(interaction.client)], components: [boutonsAide(interaction.client)], ...PRIVE });
   },
 };
 
-const confidentialite = {
-  data: new SlashCommandBuilder().setName('confidentialite').setDescription('Ce que je garde sur toi et sur ton serveur : rien'),
-  async execute(interaction) {
-    const embed = new EmbedBuilder()
-      .setColor(config.couleur)
-      .setTitle(`${E('cadenas')} Vie privée : je ne garde rien`)
-      .setDescription(
-        [
-          '**Aucune base de données.** Je n\'écris rien sur un disque : ni ton pseudo, ni tes messages, ni les réglages de ton serveur.',
-          '**Je ne lis pas les salons.** Je ne reçois que les commandes qu\'on m\'envoie et les boutons sur lesquels on clique.',
-          '**Tout tient dans Discord.** Le rôle d\'un bouton est inscrit dans le bouton, un sondage est gardé par Discord, un tirage lit les réactions du message.',
-          '**En mémoire, le temps de travailler.** Une image demandée est fabriquée puis oubliée. La minuterie d\'un giveaway s\'efface si je redémarre : il se termine alors d\'un clic droit.',
-          '**Ce que voit Discord.** Comme pour tout bot, Discord sait quelles commandes sont utilisées.',
-        ].join('\n\n'),
-      );
-    await interaction.reply({ embeds: [embed], ...PRIVE });
-  },
-};
+/* Le bouton « Vie privée » de /help : « aide:vie » */
+async function viePrivee(interaction) {
+  const embed = new EmbedBuilder()
+    .setColor(config.couleur)
+    .setTitle(`${E('cadenas')} Vie privée : je ne garde rien`)
+    .setDescription(
+      [
+        '**Aucune base de données.** Je n\'écris rien sur un disque : ni ton pseudo, ni tes messages, ni les réglages de ton serveur.',
+        '**Je ne lis pas ce que tu écris.** Discord ne me donne pas le contenu des messages. Je vois seulement qu\'un message vient d\'être posté, pour le salon piège, et les commandes qu\'on m\'envoie.',
+        '**Tout tient dans Discord.** Le rôle d\'un bouton est inscrit dans le bouton, un sondage est gardé par Discord, un tirage lit les réactions du message, le piège est marqué dans le sujet du salon.',
+        '**En mémoire, le temps de travailler.** Une image demandée est fabriquée puis oubliée. La minuterie d\'un giveaway s\'efface si je redémarre : il se termine alors d\'un clic droit.',
+        '**Ce que voit Discord.** Comme pour tout bot, Discord sait quelles commandes sont utilisées.',
+      ].join('\n\n'),
+    );
+  await interaction.reply({ embeds: [embed], ...PRIVE });
+}
 
-module.exports = { commandes: [aide, confidentialite], lienInvitation };
+module.exports = { commandes: [help], composants: { aide: viePrivee }, lienInvitation };

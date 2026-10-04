@@ -1,11 +1,10 @@
 // ─────────────────────────────────────────────────────────────
 //  embed.js — /embed : de beaux encarts, écrits dans un formulaire
 //
-//  /embed creer          ouvre un formulaire (titre, texte, couleur, image,
-//                        pied) et poste l'encart
-//  /embed bouton         ajoute un bouton-lien sous un message du bot
-//  clic droit > Applications > Modifier l'embed
-//                        rouvre le formulaire, déjà rempli
+//  /embed                ouvre un formulaire (titre, texte, couleur, image,
+//                        boutons-liens) et poste l'encart
+//  clic droit sur un encart du bot > Applications > Modifier l'embed
+//                        rouvre le même formulaire, déjà rempli
 //
 //  Réservé au staff (« Gérer les messages »). Le bot ne garde rien : pour
 //  modifier un encart, il relit le message lui-même.
@@ -31,18 +30,23 @@ const { E } = require('../utils/emojis');
 const { patienterEnPrive, direEnPrive, refuser, horsServeur, expliquer } = require('../utils/reponses');
 // Un giveaway garde son état dans son encart : il ne se modifie pas à la main
 const { estGiveaway } = require('../utils/giveaway-etat');
+// Le panneau d'un salon piège non plus : son texte prévient qu'écrire ici vaut un bannissement
+const { estPanneau } = require('../utils/piege');
 
 const LIEN = /^https?:\/\/\S+$/i;
-const LIEN_MESSAGE = /^https?:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/channels\/(\d{17,20})\/(\d{17,20})\/(\d{17,20})\/?$/i;
 const SALONS_TEXTE = [ChannelType.GuildText, ChannelType.GuildAnnouncement];
+const MAX_BOUTONS = 5;
 
 /** Le salon où le bot écrit : « Envoyer des messages », ou sa version pour les fils */
 const droitDEcrire = (salon) => (salon.isThread?.() ? PermissionFlagsBits.SendMessagesInThreads : PermissionFlagsBits.SendMessages);
 
+/** Une rangée qui ne porte que des boutons-liens (celle que le formulaire gère) */
+const rangeeDeLiens = (rangee) => rangee.components.length > 0 && rangee.components.every((c) => c.type === ComponentType.Button && c.style === ButtonStyle.Link);
+
 /* ─────────── Le formulaire ─────────── */
 function formulaire(identifiant, titreFenetre, valeurs = {}) {
-  const champ = (id, label, style, max, exemple, obligatoire = false) => {
-    const entree = new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(style).setRequired(obligatoire).setMaxLength(max);
+  const champ = (id, label, style, max, exemple) => {
+    const entree = new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(style).setRequired(false).setMaxLength(max);
     if (exemple) entree.setPlaceholder(exemple);
     if (valeurs[id]) entree.setValue(String(valeurs[id]).slice(0, max));
     return new ActionRowBuilder().addComponents(entree);
@@ -52,67 +56,76 @@ function formulaire(identifiant, titreFenetre, valeurs = {}) {
     champ('texte', 'Texte', TextInputStyle.Paragraph, 4000, 'Le texte de ton annonce'),
     champ('couleur', 'Couleur de la barre (facultatif)', TextInputStyle.Short, 7, '#f0795a'),
     champ('image', "Lien d'une image (facultatif)", TextInputStyle.Short, 500, 'https://…'),
-    champ('pied', 'Petit texte du bas (facultatif)', TextInputStyle.Short, 200),
+    champ('boutons', 'Boutons-liens : un par ligne (facultatif)', TextInputStyle.Paragraph, 1000, 'Notre site | https://exemple.fr'),
   );
+}
+
+/**
+ * Les boutons-liens écrits dans le formulaire, un par ligne :
+ * « Notre site | https://exemple.fr », ou juste le lien.
+ * @returns {{ boutons?: Array<{ texte: string, lien: string }>, erreur?: string }}
+ */
+function lireBoutons(texte) {
+  const boutons = [];
+  for (const ligne of String(texte || '').split('\n').map((l) => l.trim()).filter(Boolean)) {
+    const coupe = ligne.lastIndexOf('|');
+    const lien = (coupe >= 0 ? ligne.slice(coupe + 1) : ligne).trim();
+    const nom = (coupe >= 0 ? ligne.slice(0, coupe) : 'Ouvrir le lien').trim() || 'Ouvrir le lien';
+    if (!LIEN.test(lien) || lien.length > 512) return { erreur: `Un bouton s'écrit \`Texte du bouton | https://…\`. Cette ligne n'a pas de lien valable : « ${ligne.slice(0, 80)} »` };
+    boutons.push({ texte: nom.slice(0, 80), lien });
+  }
+  if (boutons.length > MAX_BOUTONS) return { erreur: `Cinq boutons-liens au plus : tu en as écrit ${boutons.length}.` };
+  return { boutons };
 }
 
 /**
  * Fabrique l'encart à partir du formulaire.
  * @param {(id: string) => string} lire - la valeur d'un champ
  * @param {import('discord.js').Embed} [ancien] - l'encart d'avant, quand on modifie
- * @returns {{ embed?: EmbedBuilder, erreur?: string }}
+ * @returns {{ embed?: EmbedBuilder, boutons?: Array, erreur?: string }}
  */
 function encart(lire, ancien) {
   const titre = lire('titre').trim();
   const texte = lire('texte').trim();
   const couleur = lire('couleur').trim();
   const image = lire('image').trim();
-  const pied = lire('pied').trim();
   const teinte = /^#?([0-9a-f]{6})$/i.exec(couleur);
   if (couleur && !teinte) return { erreur: 'La couleur s\'écrit avec un # et six caractères, par exemple `#f0795a`.' };
   if (image && !LIEN.test(image)) return { erreur: "Le lien de l'image doit commencer par `https://`." };
   if (!titre && !texte && !image) return { erreur: 'Écris au moins un titre, un texte ou une image.' };
+  const { boutons, erreur } = lireBoutons(lire('boutons'));
+  if (erreur) return { erreur };
   try {
     const embed = ancien ? EmbedBuilder.from(ancien) : new EmbedBuilder();
     embed
       .setTitle(titre || null)
       .setDescription(texte || null)
       .setImage(image || null)
-      .setFooter(pied ? { text: pied } : null)
       .setColor(teinte ? parseInt(teinte[1], 16) : (ancien?.color ?? config.couleur));
-    return { embed };
+    return { embed, boutons };
   } catch {
     // discord.js refuse lui-même un lien mal formé
     return { erreur: "Le lien de l'image n'est pas valable." };
   }
 }
 
+/** La rangée des boutons-liens, ou rien */
+function rangeeDe(boutons) {
+  if (!boutons.length) return [];
+  return [new ActionRowBuilder().addComponents(boutons.map((b) => new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(b.texte).setURL(b.lien)))];
+}
+
 /* ═══════════ /embed ═══════════ */
 const data = new SlashCommandBuilder()
   .setName('embed')
-  .setDescription('De beaux encarts pour tes annonces')
+  .setDescription('Écris un bel encart dans un formulaire, je le poste')
   .setDMPermission(false)
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
-  .addSubcommand((sous) =>
-    sous
-      .setName('creer')
-      .setDescription('Écris un encart dans un formulaire, je le poste')
-      .addChannelOption((o) => o.setName('salon').setDescription('Où le poster (par défaut : ici)').addChannelTypes(...SALONS_TEXTE))
-      .addRoleOption((o) => o.setName('mention').setDescription('Un rôle à prévenir avec l\'encart (facultatif)')))
-  .addSubcommand((sous) =>
-    sous
-      .setName('bouton')
-      .setDescription('Ajoute un bouton-lien sous un de mes messages')
-      .addStringOption((o) => o.setName('message').setDescription('Le lien du message (clic droit > Copier le lien du message)').setRequired(true))
-      .addStringOption((o) => o.setName('texte').setDescription('Le texte du bouton').setRequired(true).setMaxLength(80))
-      .addStringOption((o) => o.setName('lien').setDescription('Où mène le bouton (https://…)').setRequired(true).setMaxLength(512)));
+  .addChannelOption((o) => o.setName('salon').setDescription('Où le poster (par défaut : ici)').addChannelTypes(...SALONS_TEXTE))
+  .addRoleOption((o) => o.setName('mention').setDescription('Un rôle à prévenir avec l\'encart (facultatif)'));
 
 async function execute(interaction) {
   if (horsServeur(interaction)) return;
-  if (interaction.options.getSubcommand() === 'bouton') {
-    await ajouterBouton(interaction);
-    return;
-  }
   const salon = interaction.options.getChannel('salon') || interaction.channel;
   if (!salon) {
     await refuser(interaction, 'Je ne vois pas ce salon. Choisis-le avec l\'option `salon`.');
@@ -157,27 +170,33 @@ async function formulaireEnvoye(interaction, [action, salonId, cible]) {
   try {
     if (action === 'modifier') {
       const message = await salon.messages.fetch(cible);
-      if (message.author.id !== interaction.client.user.id || !message.embeds.length || estGiveaway(message)) {
+      if (message.author.id !== interaction.client.user.id || !message.embeds.length || estGiveaway(message) || estPanneau(message)) {
         await refuser(interaction, 'Ce message ne peut pas être modifié.');
         return;
       }
-      const { embed, erreur } = encart(lire, message.embeds[0]);
+      const { embed, boutons, erreur } = encart(lire, message.embeds[0]);
       if (erreur) {
         await refuser(interaction, erreur);
         return;
       }
-      await message.edit({ embeds: [embed] });
+      // Les autres rangées (les boutons d'un panneau de rôles, son menu) restent telles quelles
+      const autres = message.components.filter((rangee) => !rangeeDeLiens(rangee));
+      if (autres.length + (boutons.length ? 1 : 0) > 5) {
+        await refuser(interaction, 'Ce message a déjà ses cinq rangées de boutons : retire des boutons-liens.');
+        return;
+      }
+      await message.edit({ embeds: [embed], components: [...autres, ...rangeeDe(boutons)] });
       await direEnPrive(interaction, `${E('ok')} Encart modifié : ${message.url}`);
       return;
     }
 
-    const { embed, erreur } = encart(lire);
+    const { embed, boutons, erreur } = encart(lire);
     if (erreur) {
       await refuser(interaction, erreur);
       return;
     }
     // La mention ne notifie que si la personne en a le droit sur ce serveur
-    const envoi = { embeds: [embed] };
+    const envoi = { embeds: [embed], components: rangeeDe(boutons) };
     let note = '';
     const role = cible && cible !== '0' ? interaction.guild.roles.cache.get(cible) : null;
     if (role) {
@@ -216,6 +235,10 @@ const modifier = {
       await refuser(interaction, 'Un giveaway ne se modifie pas. Pour le finir : clic droit > Applications > Terminer le giveaway.');
       return;
     }
+    if (estPanneau(message)) {
+      await refuser(interaction, "Le panneau d'un salon piège ne se modifie pas : il doit toujours prévenir qu'écrire ici vaut un bannissement. Pour enlever le piège : `/trap retirer`.");
+      return;
+    }
     const salon = interaction.channel || message.channel;
     const probleme = salon ? controle(interaction, salon) : 'Je ne vois pas ce salon.';
     if (probleme) {
@@ -223,70 +246,20 @@ const modifier = {
       return;
     }
     const e = message.embeds[0];
+    const liens = message.components.filter(rangeeDeLiens).flatMap((rangee) => rangee.components).map((c) => `${c.label} | ${c.url}`);
     await interaction.showModal(formulaire(`embed:modifier:${message.channelId}:${message.id}`, "Modifier l'encart", {
       titre: e.title,
       texte: e.description,
       couleur: e.color != null ? `#${e.color.toString(16).padStart(6, '0')}` : '',
       image: e.image?.url,
-      pied: e.footer?.text,
+      boutons: liens.join('\n'),
     }));
   },
 };
-
-/* ═══════════ /embed bouton ═══════════ */
-async function ajouterBouton(interaction) {
-  const reference = interaction.options.getString('message').trim();
-  const texte = interaction.options.getString('texte').trim();
-  const lien = interaction.options.getString('lien').trim();
-  if (!LIEN.test(lien)) {
-    await refuser(interaction, 'Le lien du bouton doit commencer par `https://`.');
-    return;
-  }
-  // Un lien de message, ou juste son identifiant s'il est dans ce salon
-  const m = LIEN_MESSAGE.exec(reference);
-  const salonId = m ? m[2] : interaction.channelId;
-  const messageId = m ? m[3] : (/^\d{17,20}$/.test(reference) ? reference : null);
-  if (!messageId || (m && m[1] !== interaction.guildId)) {
-    await refuser(interaction, 'Donne le lien du message : clic droit sur le message > Copier le lien du message.');
-    return;
-  }
-  const salon = interaction.guild.channels.cache.get(salonId);
-  if (!salon?.isTextBased?.()) {
-    await refuser(interaction, 'Je ne vois pas le salon de ce message.');
-    return;
-  }
-  const probleme = controle(interaction, salon);
-  if (probleme) {
-    await refuser(interaction, probleme);
-    return;
-  }
-  await patienterEnPrive(interaction);
-  try {
-    const message = await salon.messages.fetch(messageId);
-    if (message.author.id !== interaction.client.user.id) {
-      await refuser(interaction, "Je ne peux ajouter un bouton qu'à mes propres messages.");
-      return;
-    }
-    const rangees = message.components.map((rangee) => ActionRowBuilder.from(rangee));
-    const bouton = new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(texte).setURL(lien);
-    // Une rangée de boutons-liens encore incomplète, sinon une nouvelle rangée
-    const libre = message.components.findIndex((rangee) =>
-      rangee.components.length < 5 && rangee.components.every((c) => c.type === ComponentType.Button && c.style === ButtonStyle.Link));
-    if (libre >= 0) rangees[libre].addComponents(bouton);
-    else if (rangees.length < 5) rangees.push(new ActionRowBuilder().addComponents(bouton));
-    else {
-      await refuser(interaction, 'Ce message a déjà ses cinq rangées de boutons : Discord n\'en accepte pas plus.');
-      return;
-    }
-    await message.edit({ components: rangees });
-    await direEnPrive(interaction, `${E('ok')} Bouton ajouté : ${message.url}`);
-  } catch (e) {
-    await refuser(interaction, expliquer(e, "Le bouton n'a pas pu être ajouté."));
-  }
-}
 
 module.exports = {
   commandes: [{ data, execute }, modifier],
   composants: { embed: formulaireEnvoye },
   encart,
+  lireBoutons,
 };
