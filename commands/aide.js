@@ -47,8 +47,11 @@ function embedAide(client) {
     .setThumbnail(client.user.displayAvatarURL({ size: 256 }))
     .addFields(
       {
-        name: `${E('roles')} Rôles`,
-        value: `${c('roles')} : un panneau où chacun prend ou rend un rôle d'un clic. Tu donnes un titre et tu mentionnes les rôles.`,
+        name: `${E('roles')} Accueil`,
+        value:
+          `${c('presentation')} : chaque membre publie sa fiche, avec son passeport dessiné.\n` +
+          `${c('reglement')} : le règlement, avec un bouton pour l'accepter.\n` +
+          `${c('roles')} : un panneau où chacun prend ou rend un rôle d'un clic.`,
       },
       {
         name: `${E('encart')} Annonces`,
@@ -57,23 +60,31 @@ function embedAide(client) {
           `${c('partenariat')} : la pub d'un partenaire, puis le remerciement.`,
       },
       {
-        name: `${E('sondage')} Sondages et tirages`,
+        name: `${E('sondage')} Idées, sondages et tirages`,
         value:
+          `${c('suggestion')} : une boîte à idées. Chaque idée a ses votes, son fil, et les doublons sont signalés.\n` +
           `${c('sondage')} : une question, des choix séparés par des virgules.\n` +
           `${c('tirage')} : parmi des noms, ou parmi ton salon vocal.\n` +
           `${c('giveaway')} : un cadeau à gagner, tirage à la fin du temps.\n` +
           'Clic droit sur un message > Applications > **Tirer au sort (réactions)**.',
       },
       {
-        name: `${E('interdit')} Sécurité`,
-        value: `${c('trap installer')} : un salon piège. Qui y écrit est banni aussitôt (bots de spam, comptes piratés).`,
+        name: `${E('interdit')} Staff et sécurité`,
+        value:
+          `${c('ticket')} : un panneau de tickets, chaque demande dans un fil privé avec le staff.\n` +
+          `${c('trap installer')} : un salon piège. Qui y écrit est banni aussitôt (bots de spam, comptes piratés).\n` +
+          `${c('clear')} : supprime des messages. ${c('lock')} et ${c('unlock')} : ferme ou rouvre un salon. ${c('slowmode')} : le mode lent.`,
       },
       {
-        name: `${E('image')} Images`,
+        name: `${E('image')} Images et fiches`,
         value:
-          `${c('avatar')}, ${c('icone')}, ${c('emoji')} : en grand, avec les liens.\n` +
+          `${c('avatar')} : l'avatar et la bannière, en grand. ${c('membre')} et ${c('serveur')} : leur fiche.\n` +
           `${c('couleur')} : la fiche d'une couleur. ${c('qr')} : un QR code.\n` +
           'Clic droit sur un message > Applications > **Citation en image**.',
+      },
+      {
+        name: `${E('de')} Jeu`,
+        value: `${c('morpion')} : défie un membre, la partie se joue avec des boutons.`,
       },
     );
 }
@@ -88,7 +99,7 @@ function boutonsAide(client) {
 }
 
 const help = {
-  data: new SlashCommandBuilder().setName('help').setDescription('Ce que je sais faire, et comment m\'ajouter à ton serveur'),
+  data: new SlashCommandBuilder().setName('help').setDescription('📖・Ce que je sais faire, et comment m\'ajouter à ton serveur'),
   async execute(interaction) {
     await interaction.reply({ embeds: [embedAide(interaction.client)], components: [boutonsAide(interaction.client)], ...PRIVE });
   },

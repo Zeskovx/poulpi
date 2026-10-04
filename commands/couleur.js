@@ -76,7 +76,7 @@ function dessiner(couleur) {
 
 const data = new SlashCommandBuilder()
   .setName('couleur')
-  .setDescription("La fiche d'une couleur : son code, ses nuances")
+  .setDescription("🖌️・La fiche d'une couleur : son code, ses nuances")
   .addStringOption((o) => o.setName('code').setDescription('Le code de la couleur : #f0795a, ou 240, 121, 90').setRequired(true).setMaxLength(30));
 
 async function execute(interaction) {

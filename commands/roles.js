@@ -77,13 +77,13 @@ function listeDesRefus(refuses, max = 5) {
 /* ═══════════ /roles ═══════════ */
 const data = new SlashCommandBuilder()
   .setName('roles')
-  .setDescription('Pose un panneau : chacun prend ou rend un rôle d\'un clic')
+  .setDescription('🎨・Pose un panneau : chacun prend ou rend un rôle d\'un clic')
   .setDMPermission(false)
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
   .addStringOption((o) => o.setName('titre').setDescription('Le titre du panneau').setRequired(true).setMaxLength(100))
   .addStringOption((o) => o.setName('roles').setDescription('Les rôles à proposer, mentionnés à la suite : @Rouge @Bleu @Vert').setRequired(true).setMaxLength(1000))
-  .addBooleanOption((o) => o.setName('un_seul').setDescription('Un seul de ces rôles à la fois ? (par défaut : non, plusieurs)'))
-  .addBooleanOption((o) => o.setName('menu').setDescription('Un menu déroulant au lieu de boutons ? (par défaut : des boutons)'));
+  .addStringOption((o) => o.setName('type').setDescription('Combien de rôles chacun peut prendre (par défaut : plusieurs)').addChoices({ name: 'Plusieurs rôles à la fois', value: 'plusieurs' }, { name: 'Un seul rôle à la fois', value: 'un' }))
+  .addStringOption((o) => o.setName('forme').setDescription('Des boutons ou un menu déroulant (par défaut : des boutons)').addChoices({ name: 'Des boutons', value: 'boutons' }, { name: 'Un menu déroulant', value: 'menu' }));
 
 async function execute(interaction) {
   if (horsServeur(interaction)) return;
@@ -126,8 +126,8 @@ async function execute(interaction) {
     return;
   }
 
-  const mode = options.getBoolean('un_seul') ? 'u' : 'p';
-  const enMenu = Boolean(options.getBoolean('menu'));
+  const mode = options.getString('type') === 'un' ? 'u' : 'p';
+  const enMenu = options.getString('forme') === 'menu';
   const consigne = enMenu
     ? (mode === 'u' ? 'Choisis ton rôle dans le menu : un seul à la fois.' : 'Choisis tes rôles dans le menu. Choisis-en un de nouveau pour le rendre.')
     : (mode === 'u' ? 'Clique pour prendre un rôle : un seul à la fois. Clique de nouveau pour le rendre.' : 'Clique sur un bouton pour prendre le rôle. Clique de nouveau pour le rendre.');

@@ -15,7 +15,7 @@ const MAX_LETTRES = 55; // la limite de Discord pour un choix
 
 const data = new SlashCommandBuilder()
   .setName('sondage')
-  .setDescription('Lance un sondage dans ce salon')
+  .setDescription('📊・Lance un sondage dans ce salon')
   .setDMPermission(false)
   .addStringOption((o) => o.setName('question').setDescription('La question posée').setRequired(true).setMaxLength(300))
   .addStringOption((o) => o.setName('choix').setDescription('Les choix, séparés par des virgules : Valorant, Fortnite, Minecraft').setRequired(true).setMaxLength(700))
@@ -28,7 +28,7 @@ const data = new SlashCommandBuilder()
       { name: '3 jours', value: 72 },
       { name: '1 semaine', value: 168 },
     ))
-  .addBooleanOption((o) => o.setName('plusieurs').setDescription('Peut-on cocher plusieurs choix ? (par défaut : non)'));
+  .addStringOption((o) => o.setName('votes').setDescription('Combien de choix chacun peut cocher (par défaut : un seul)').addChoices({ name: 'Un seul choix', value: 'un' }, { name: 'Plusieurs choix', value: 'plusieurs' }));
 
 /** « Valorant, Fortnite ; Minecraft » ➜ les choix, sans vide ni doublon */
 function lireChoix(texte) {
@@ -67,7 +67,7 @@ async function execute(interaction) {
         question: { text: interaction.options.getString('question').trim() },
         answers: choix.map((text) => ({ text })),
         duration: interaction.options.getInteger('duree') || 24,
-        allowMultiselect: interaction.options.getBoolean('plusieurs') || false,
+        allowMultiselect: interaction.options.getString('votes') === 'plusieurs',
         layoutType: PollLayoutType.Default,
       },
     });

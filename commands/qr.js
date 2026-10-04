@@ -22,7 +22,7 @@ try {
 
 const data = new SlashCommandBuilder()
   .setName('qr')
-  .setDescription('Fabrique un QR code pour un lien ou un texte')
+  .setDescription('🔳・Fabrique un QR code pour un lien ou un texte')
   .addStringOption((o) => o.setName('texte').setDescription('Le lien ou le texte à mettre dans le QR code').setRequired(true).setMaxLength(600));
 
 async function execute(interaction) {

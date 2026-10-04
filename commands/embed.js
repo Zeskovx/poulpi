@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────
 //  embed.js — /embed : de beaux encarts, écrits dans un formulaire
 //
-//  /embed                ouvre un formulaire (titre, texte, couleur, image,
+//  /embed                dans le salon voulu : ouvre un formulaire (titre, texte, couleur, image,
 //                        boutons-liens) et poste l'encart
 //  clic droit sur un encart du bot > Applications > Modifier l'embed
 //                        rouvre le même formulaire, déjà rempli
@@ -23,7 +23,6 @@ const {
   TextInputBuilder,
   TextInputStyle,
   PermissionFlagsBits,
-  ChannelType,
 } = require('discord.js');
 const config = require('../config');
 const { E } = require('../utils/emojis');
@@ -32,9 +31,12 @@ const { patienterEnPrive, direEnPrive, refuser, horsServeur, expliquer } = requi
 const { estGiveaway } = require('../utils/giveaway-etat');
 // Le panneau d'un salon piège non plus : son texte prévient qu'écrire ici vaut un bannissement
 const { estPanneau } = require('../utils/piege');
+// Une fiche de présentation appartient à son auteur : lui seul la change, par le bouton du panneau
+const { estPresentation } = require('./presentation');
+// Une suggestion aussi : son texte reste celui du membre, son statut se change par les boutons du staff
+const { estSuggestion } = require('./suggestion');
 
 const LIEN = /^https?:\/\/\S+$/i;
-const SALONS_TEXTE = [ChannelType.GuildText, ChannelType.GuildAnnouncement];
 const MAX_BOUTONS = 5;
 
 /** Le salon où le bot écrit : « Envoyer des messages », ou sa version pour les fils */
@@ -118,17 +120,17 @@ function rangeeDe(boutons) {
 /* ═══════════ /embed ═══════════ */
 const data = new SlashCommandBuilder()
   .setName('embed')
-  .setDescription('Écris un bel encart dans un formulaire, je le poste')
+  .setDescription('📢・Écris un bel encart dans un formulaire, je le poste ici')
   .setDMPermission(false)
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
-  .addChannelOption((o) => o.setName('salon').setDescription('Où le poster (par défaut : ici)').addChannelTypes(...SALONS_TEXTE))
   .addRoleOption((o) => o.setName('mention').setDescription('Un rôle à prévenir avec l\'encart (facultatif)'));
 
 async function execute(interaction) {
   if (horsServeur(interaction)) return;
-  const salon = interaction.options.getChannel('salon') || interaction.channel;
+  // L'encart est posté dans le salon où la commande est lancée
+  const salon = interaction.channel;
   if (!salon) {
-    await refuser(interaction, 'Je ne vois pas ce salon. Choisis-le avec l\'option `salon`.');
+    await refuser(interaction, 'Lance cette commande dans le salon où poster l\'encart.');
     return;
   }
   const probleme = controle(interaction, salon);
@@ -170,7 +172,7 @@ async function formulaireEnvoye(interaction, [action, salonId, cible]) {
   try {
     if (action === 'modifier') {
       const message = await salon.messages.fetch(cible);
-      if (message.author.id !== interaction.client.user.id || !message.embeds.length || estGiveaway(message) || estPanneau(message)) {
+      if (message.author.id !== interaction.client.user.id || !message.embeds.length || estGiveaway(message) || estPanneau(message) || estPresentation(message) || estSuggestion(message)) {
         await refuser(interaction, 'Ce message ne peut pas être modifié.');
         return;
       }
@@ -237,6 +239,14 @@ const modifier = {
     }
     if (estPanneau(message)) {
       await refuser(interaction, "Le panneau d'un salon piège ne se modifie pas : il doit toujours prévenir qu'écrire ici vaut un bannissement. Pour enlever le piège : `/trap retirer`.");
+      return;
+    }
+    if (estPresentation(message)) {
+      await refuser(interaction, 'Une présentation ne se modifie pas ici : son auteur la change avec le bouton « Se présenter ».');
+      return;
+    }
+    if (estSuggestion(message)) {
+      await refuser(interaction, 'Une suggestion ne se modifie pas : le staff change son statut avec les boutons sous l\'idée.');
       return;
     }
     const salon = interaction.channel || message.channel;

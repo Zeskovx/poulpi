@@ -19,7 +19,6 @@ const {
   TextInputBuilder,
   TextInputStyle,
   PermissionFlagsBits,
-  ChannelType,
 } = require('discord.js');
 const config = require('../config');
 const { E } = require('../utils/emojis');
@@ -28,15 +27,13 @@ const { patienterEnPrive, direEnPrive, refuser, horsServeur, expliquer } = requi
 
 // Un message Discord fait 2000 caractères au plus, et la pub est publiée telle quelle
 const PUB_MAX = 1900;
-const SALONS_TEXTE = [ChannelType.GuildText, ChannelType.GuildAnnouncement];
 
 const data = new SlashCommandBuilder()
   .setName('partenariat')
-  .setDescription('Annonce un nouveau partenaire, avec sa pub')
+  .setDescription('🤝・Annonce ici un nouveau partenaire, avec sa pub')
   .setDMPermission(false)
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
   .addUserOption((o) => o.setName('representant').setDescription('Le représentant du serveur partenaire (facultatif)'))
-  .addChannelOption((o) => o.setName('salon').setDescription('Où publier (par défaut : ici)').addChannelTypes(...SALONS_TEXTE))
   .addRoleOption((o) => o.setName('mention').setDescription('Le rôle à prévenir des nouveaux partenaires (facultatif)'))
   .addRoleOption((o) => o.setName('role').setDescription('Le rôle « partenaire » à donner au représentant (facultatif)'));
 
@@ -53,9 +50,10 @@ function controle(interaction, salon) {
 
 async function execute(interaction) {
   if (horsServeur(interaction)) return;
-  const salon = interaction.options.getChannel('salon') || interaction.channel;
+  // L'annonce est publiée dans le salon où la commande est lancée
+  const salon = interaction.channel;
   if (!salon) {
-    await refuser(interaction, 'Je ne vois pas ce salon. Choisis-le avec l\'option `salon`.');
+    await refuser(interaction, 'Lance cette commande dans le salon des partenariats.');
     return;
   }
   const probleme = controle(interaction, salon);

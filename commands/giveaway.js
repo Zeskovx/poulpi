@@ -106,7 +106,7 @@ async function annoncer(message, texte, gagnants) {
 /* ═══════════ /giveaway ═══════════ */
 const data = new SlashCommandBuilder()
   .setName('giveaway')
-  .setDescription("Lance un cadeau à gagner : on participe en réagissant à l'annonce")
+  .setDescription("🎉・Lance un cadeau à gagner : on participe en réagissant à l'annonce")
   .setDMPermission(false)
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
   .addStringOption((o) => o.setName('lot').setDescription('Ce qu\'il y a à gagner').setRequired(true).setMaxLength(200))

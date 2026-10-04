@@ -30,15 +30,15 @@ const SALONS_TEXTE = [ChannelType.GuildText, ChannelType.GuildAnnouncement];
 
 const data = new SlashCommandBuilder()
   .setName('trap')
-  .setDescription('Le salon piège : qui y écrit est banni aussitôt (anti-raid)')
+  .setDescription('🍯・Le salon piège : qui y écrit est banni aussitôt (anti-raid)')
   .setDMPermission(false)
   .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
   .addSubcommand((sous) =>
     sous
       .setName('installer')
-      .setDescription('Fait de ce salon un piège : tout message y vaut un bannissement')
+      .setDescription('🍯・Fait de ce salon un piège : tout message y vaut un bannissement')
       .addChannelOption((o) => o.setName('alertes').setDescription('Où prévenir le staff quand quelqu\'un est pris (par défaut : dans le piège)').addChannelTypes(...SALONS_TEXTE)))
-  .addSubcommand((sous) => sous.setName('retirer').setDescription('Ce salon redevient un salon normal'));
+  .addSubcommand((sous) => sous.setName('retirer').setDescription('🧹・Ce salon redevient un salon normal'));
 
 /** Attend une promesse, mais pas indéfiniment : Discord fait patienter les changements de sujet */
 const sansTrainer = (promesse, ms = 8000) => Promise.race([promesse.then(() => true), new Promise((fait) => setTimeout(() => fait(false), ms))]);

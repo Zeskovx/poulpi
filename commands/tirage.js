@@ -34,7 +34,7 @@ const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 /* ═══════════ /tirage ═══════════ */
 const data = new SlashCommandBuilder()
   .setName('tirage')
-  .setDescription('Tire au sort un ou plusieurs gagnants')
+  .setDescription('🎟️・Tire au sort un ou plusieurs gagnants')
   .setDMPermission(false)
   .addStringOption((o) => o.setName('noms').setDescription('Des noms séparés par des virgules. Vide : les personnes de ton salon vocal').setMaxLength(3000))
   .addIntegerOption((o) => o.setName('gagnants').setDescription('Combien de gagnants (par défaut : 1)').setMinValue(1).setMaxValue(25));
