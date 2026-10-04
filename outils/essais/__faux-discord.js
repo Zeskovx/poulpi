@@ -56,8 +56,20 @@ export const ApplicationCommandType = { ChatInput: 1, User: 2, Message: 3 };
 export const ChannelType = { GuildText: 0, GuildVoice: 2, GuildAnnouncement: 5, PublicThread: 11, GuildStageVoice: 13 };
 export const PollLayoutType = { Default: 1 };
 export const ActivityType = { Playing: 0, Listening: 2, Custom: 4 };
-export const GatewayIntentBits = { Guilds: 1, GuildVoiceStates: 128 };
-export const Events = { ClientReady: 'ready', InteractionCreate: 'interactionCreate', GuildCreate: 'guildCreate', GuildDelete: 'guildDelete' };
+// Les accès non privilégiés dont le bot se sert. MessageContent (privilégié) n'existe pas ici :
+// le demander ferait échouer les essais.
+export const GatewayIntentBits = { Guilds: 1, GuildVoiceStates: 128, GuildMessages: 512 };
+export const Events = { ClientReady: 'ready', InteractionCreate: 'interactionCreate', GuildCreate: 'guildCreate', GuildDelete: 'guildDelete', MessageCreate: 'messageCreate', Raw: 'raw' };
+export const Options = {
+  DefaultMakeCacheSettings: { MessageManager: 200 },
+  cacheWithLimits: (reglages) => {
+    for (const [nom, r] of Object.entries(reglages)) {
+      exiger(/^[A-Z][A-Za-z]+Manager$/.test(nom), `réserve inconnue : ${nom}`);
+      exiger(typeof r === 'number' || (r && Number.isInteger(r.maxSize) && (!r.keepOverLimit || typeof r.keepOverLimit === 'function')), `réglage de réserve refusé : ${nom}`);
+    }
+    return reglages;
+  },
+};
 export const OAuth2Scopes = { Bot: 'bot', ApplicationsCommands: 'applications.commands' };
 export const Routes = { currentApplication: () => '/applications/@me' };
 

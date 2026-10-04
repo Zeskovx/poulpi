@@ -1,5 +1,5 @@
 /* Un faux serveur Discord pour les essais : rôles, membres, salons, messages, réactions,
-   et de fausses interactions qui notent tout ce que le bot leur répond.
+   bannissements, et de fausses interactions qui notent tout ce que le bot leur répond.
    Fichier d'essai : il ne part pas sur l'hébergeur. */
 
 import * as F from './__faux-discord.js';
@@ -8,28 +8,48 @@ const P = F.PermissionFlagsBits;
 let compteur = 1700000000000000000n;
 const identifiant = () => String(compteur++);
 
+/**
+ * Une rangée telle que le bot la relit dans un message : ses composants se lisent
+ * comme ceux du vrai discord.js (customId, minValues…), et la rangée se renvoie telle
+ * quelle dans un message (toJSON rend la forme envoyée), comme la vraie.
+ */
+function rangeeRecue(envoyee) {
+  const brut = JSON.parse(JSON.stringify(envoyee));
+  return {
+    type: 1,
+    components: brut.components.map((c) => ({
+      type: c.type, customId: c.custom_id, label: c.label, style: c.style, url: c.url, emoji: c.emoji,
+      options: c.options, placeholder: c.placeholder, minValues: c.min_values, maxValues: c.max_values,
+    })),
+    toJSON: () => JSON.parse(JSON.stringify(brut)),
+  };
+}
+
 /** Un message tel que le bot le reçoit de Discord, fabriqué à partir de ce qu'il a envoyé */
 function recu(envoye) {
   return {
     content: envoye.content || '',
     embeds: envoye.embeds.map((e) => JSON.parse(JSON.stringify(e))),
-    components: envoye.components.map((r) => ({
-      components: r.components.map((c) => ({ type: c.type, customId: c.custom_id, label: c.label, style: c.style, url: c.url, options: c.options, placeholder: c.placeholder, minValues: c.min_values, maxValues: c.max_values })),
-    })),
+    components: envoye.components.map(rangeeRecue),
   };
 }
 
 export function creerMonde(client) {
   const journal = []; // tout ce que le bot fait sur le serveur
+  const bannis = [];
+  const membres = new Map();
   const guild = {
     id: '1400000000000000000', name: "Serveur d'essai", ownerId: 'proprio',
     roles: { cache: new F.Collection() }, channels: { cache: new F.Collection() }, voiceStates: { cache: new F.Collection() },
-    members: { me: null, fetch: async (id) => { const m = membres.get(id); if (!m) throw Object.assign(new Error('Unknown Member'), { code: 10007 }); return m; } },
+    members: {
+      me: null,
+      fetch: async (id) => { const m = membres.get(id); if (!m) throw Object.assign(new Error('Unknown Member'), { code: 10007 }); return m; },
+      ban: async (id, options) => { bannis.push({ id, ...options }); journal.push(['ban', id, options]); },
+    },
     iconURL: (o = {}) => `https://cdn.discordapp.com/icons/1400000000000000000/abc.${o.extension || 'webp'}?size=${o.size || 128}`,
     bannerURL: () => null, splashURL: () => null,
   };
   client.guilds.cache.set(guild.id, guild);
-  const membres = new Map();
 
   function role(nom, position, permissions = 0n, plus = {}) {
     const r = {
@@ -47,8 +67,8 @@ export function creerMonde(client) {
   function membre(id, nom, roles = [], plus = {}) {
     const ids = new Set(roles.map((r) => r.id));
     const m = {
-      id, guild, displayName: plus.surnom || nom,
-      user: { id, username: nom.toLowerCase(), globalName: nom, bot: Boolean(plus.bot), avatar: plus.avatar || 'abc', displayAvatarURL: (o = {}) => `https://cdn.discordapp.com/avatars/${id}/${plus.avatar || 'abc'}.${o.extension || (String(plus.avatar).startsWith('a_') && !o.forceStatic ? 'gif' : 'webp')}?size=${o.size || 128}` },
+      id, guild, client, displayName: plus.surnom || nom,
+      user: { id, client, username: nom.toLowerCase(), globalName: nom, bot: Boolean(plus.bot), avatar: plus.avatar || 'abc', displayAvatarURL: (o = {}) => `https://cdn.discordapp.com/avatars/${id}/${plus.avatar || 'abc'}.${o.extension || (String(plus.avatar).startsWith('a_') && !o.forceStatic ? 'gif' : 'webp')}?size=${o.size || 128}` },
       avatarURL: (o = {}) => (plus.avatarServeur ? `https://cdn.discordapp.com/guilds/1/users/${id}/avatars/${plus.avatarServeur}.webp?size=${o.size || 128}` : null),
       voice: { channelId: null },
       roles: {
@@ -58,6 +78,8 @@ export function creerMonde(client) {
         remove: async (roleId, raison) => { ids.delete(roleId); journal.push(['role-', id, roleId, raison]); },
       },
       get permissions() { return new F.PermissionsBitField(id === guild.ownerId ? P.Administrator : [...this.roles.cache.values()].reduce((s, r) => s | r.permissions.bitfield, 0n)); },
+      // Bannissable : le bot en a le droit, et son rôle est plus haut que celui du membre
+      get bannable() { const moi = guild.members.me; return id !== guild.ownerId && id !== moi.id && moi.permissions.has(P.BanMembers) && moi.roles.highest.position > this.roles.highest.position; },
       toString() { return `<@${id}>`; },
     };
     membres.set(id, m);
@@ -67,12 +89,18 @@ export function creerMonde(client) {
   function salon(nom, plus = {}) {
     const messages = new Map();
     const s = {
-      id: identifiant(), name: nom, guild, type: plus.type ?? 0,
+      id: identifiant(), name: nom, guild, client, type: plus.type ?? 0, topic: plus.sujet ?? null, sujets: [],
       isThread: () => Boolean(plus.fil), isTextBased: () => plus.texte !== false,
       // Les droits d'un salon : ceux du serveur, moins ce que ce salon retire
       permissionsFor: (m) => new F.PermissionsBitField(m.permissions.has(P.Administrator) ? m.permissions.bitfield : m.permissions.bitfield & ~(plus.retire?.(m) ?? 0n)),
       messages: { fetch: async (id) => { const m = messages.get(id); if (!m) throw Object.assign(new Error('Unknown Message'), { code: 10008 }); return m; } },
       send: async (charge) => { if (plus.muet) throw Object.assign(new Error('Missing Permissions'), { code: 50013 }); return poster(s, client.user.id, F.validerMessage(charge)); },
+      setTopic: async (texte, raison) => {
+        if (texte.length > 1024) throw new Error('sujet trop long');
+        if (plus.sujetLent) return new Promise(() => {}); // Discord fait patienter : la promesse n'aboutit pas
+        s.topic = texte; s.sujets.push(texte); journal.push(['sujet', s.id, texte, raison]);
+        return s;
+      },
       toString() { return `<#${this.id}>`; },
       _messages: messages,
     };
@@ -84,16 +112,18 @@ export function creerMonde(client) {
   /** Pose un message dans un salon (du bot, ou de quelqu'un d'autre) */
   function poster(s, auteurId, envoye, plus = {}) {
     const m = {
-      id: identifiant(), channelId: s.id, channel: s, guild, guildId: guild.id,
+      id: identifiant(), channelId: s.id, channel: s, guild, guildId: guild.id, client,
       author: plus.auteur || { id: auteurId, username: 'auteur', globalName: 'Auteur', bot: auteurId === client.user.id, displayAvatarURL: () => 'https://cdn.discordapp.com/embed/avatars/0.png' },
       member: plus.membre || null, createdAt: plus.date || new Date('2026-10-03T12:00:00Z'),
+      webhookId: plus.webhook || null, system: Boolean(plus.systeme), supprime: false,
       mentions: { users: new F.Collection(), members: new F.Collection() },
       reactions: { cache: new F.Collection() },
       ...recu({ embeds: [], components: [], ...envoye }),
       envois: [],
       get url() { return `https://discord.com/channels/${guild.id}/${s.id}/${this.id}`; },
       edit: async (charge) => {
-        const v = F.validerMessage({ content: m.content || undefined, embeds: m.embeds, components: m.components.map((r) => ({ type: 1, components: r.components.map((c) => ({ type: c.type, custom_id: c.customId, label: c.label, style: c.style, url: c.url, options: c.options })) })), ...charge });
+        // Ce qui n'est pas donné reste tel quel ; une rangée déjà reçue se renvoie par son toJSON
+        const v = F.validerMessage({ content: m.content || undefined, embeds: m.embeds, components: m.components, ...charge });
         const neuf = recu(v);
         if (charge.content !== undefined) m.content = neuf.content;
         if (charge.embeds) m.embeds = neuf.embeds;
@@ -101,6 +131,7 @@ export function creerMonde(client) {
         journal.push(['edit', m.id, v]);
         return m;
       },
+      delete: async () => { m.supprime = true; s._messages.delete(m.id); journal.push(['delete', m.id]); },
       reply: async (charge) => { if (plus.sansReponse) throw Object.assign(new Error('Cannot reply'), { code: 160002 }); const v = F.validerMessage(charge); m.envois.push(v); journal.push(['reply', m.id, v]); return poster(s, client.user.id, v); },
       react: async (emoji) => { reagir(m, emoji, [{ id: client.user.id, bot: true }]); journal.push(['react', m.id, emoji]); },
     };
@@ -128,10 +159,10 @@ export function creerMonde(client) {
   }
 
   /** Une fausse interaction : note chaque réponse du bot dans `i.reponses` */
-  function interaction({ membre: m, salon: s, type = 1, nom = '', sous = null, options = {}, customId = '', values = [], champs = {}, cible = null, message = null, horsServeur = false }) {
+  function interaction({ membre: m, salon: s, type = 1, nom = '', sous = null, options = {}, customId = '', values = [], champs = {}, cible = null, message = null, horsServeur = false, langue = 'fr' }) {
     const i = {
       client, guild: horsServeur ? null : guild, guildId: horsServeur ? null : guild.id, member: horsServeur ? null : m, user: m.user,
-      channel: s, channelId: s?.id, commandName: nom, commandType: type, customId, values, message,
+      channel: s, channelId: s?.id, commandName: nom, commandType: type, customId, values, message, locale: langue,
       targetMessage: cible, targetUser: cible?.user || null, targetMember: cible?.user ? cible : null,
       component: message ? message.components.flatMap((r) => r.components).find((c) => c.customId === customId) : null,
       memberPermissions: horsServeur ? null : (s ? s.permissionsFor(m) : m.permissions),
@@ -161,7 +192,7 @@ export function creerMonde(client) {
     return i;
   }
 
-  return { journal, guild, everyone, role, membre, salon, poster, reagir, interaction, membres };
+  return { journal, bannis, guild, everyone, role, membre, salon, poster, reagir, interaction, membres };
 }
 
 /** Le dernier texte dit à l'utilisateur par une interaction */
