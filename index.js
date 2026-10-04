@@ -35,7 +35,7 @@ if (!process.env.TOKEN) {
 }
 
 /** Dans une réserve bornée, le bot lui-même n'est jamais écarté */
-const moiSeul = (element) => element.id === element.client.user.id;
+const moiSeul = (element) => element.id === element.client.user?.id;
 
 const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMessages],
@@ -86,8 +86,9 @@ client.once(Events.ClientReady, async (c) => {
 
   // La fiche publique du bot : description, mots-clés, bouton d'ajout
   Application.preparer(c)
-    .then(({ modifie, public: estPublic }) => {
+    .then(({ modifie, refus, public: estPublic }) => {
       if (modifie.length) console.log(`🪪 Fiche du bot complétée : ${modifie.join(', ')}`);
+      if (refus.length) console.error(`⚠️ Fiche du bot : Discord a refusé ${refus.join(' ; ')}. Règle-le à la main sur le portail des développeurs.`);
       if (!estPublic) console.error('⚠️ Le bot n\'est pas public : portail des développeurs > Bot > allume « Public Bot ».');
     })
     .catch((e) => console.error('⚠️ Fiche du bot non vérifiée :', e.message));
@@ -110,7 +111,7 @@ client.on(Events.MessageCreate, (message) => {
 // Un message supprimé dans un salon : ce qu'on sait de son piège est à revérifier.
 // Retirer le panneau d'avertissement désarme ainsi le piège tout de suite. Le bot ne
 // gardant aucun message en mémoire, il écoute ce que Discord annonce, sans rien lire d'autre.
-client.on(Events.Raw, (paquet) => {
+client.on(Events.Raw ?? 'raw', (paquet) => {
   if (paquet?.t === 'MESSAGE_DELETE' || paquet?.t === 'MESSAGE_DELETE_BULK') Piege.oublier(paquet.d?.channel_id);
 });
 

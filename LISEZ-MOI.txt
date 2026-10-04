@@ -162,5 +162,5 @@ VÉRIFIER LE CODE APRÈS UNE MODIFICATION (sans Node)
      powershell -ExecutionPolicy Bypass -File "..\..\Site gifnelio - outils\serveur-local.ps1" -Racine ".." -Essais "essais" -Port 8651
 2. Dans Git Bash, depuis le dossier « outils » :
      bash verif.sh
-   La dernière ligne doit dire « 0 echec(s) » (242 essais).
+   La dernière ligne doit dire « 0 echec(s) » (246 essais).
 3. Pour voir les images que le bot fabrique : http://localhost:8651/__apercu.html
