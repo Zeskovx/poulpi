@@ -113,8 +113,9 @@ async function viePrivee(interaction) {
     .setDescription(
       [
         '**Aucune base de données.** Je n\'écris rien sur un disque : ni ton pseudo, ni tes messages, ni les réglages de ton serveur.',
-        '**Je ne lis pas ce que tu écris.** Discord ne me donne pas le contenu des messages. Je vois seulement qu\'un message vient d\'être posté, pour le salon piège, et les commandes qu\'on m\'envoie.',
+        '**Je ne lis pas ce que tu écris.** Discord ne me donne pas le contenu des messages. Je vois seulement qu\'un message vient d\'être posté, pour le salon piège, les commandes qu\'on m\'envoie, et ce que tu écris dans mes formulaires.',
         '**Tout tient dans Discord.** Le rôle d\'un bouton est inscrit dans le bouton, un sondage est gardé par Discord, un tirage lit les réactions du message, le piège est marqué dans le sujet du salon.',
+        '**Présentations, idées, tickets.** Ce que tu écris dans un formulaire, je le publie aussitôt dans le salon (ou dans le fil privé du ticket), et je n\'en garde aucune copie : ce sont des messages de ton serveur, que Discord garde et que le staff peut supprimer.',
         '**En mémoire, le temps de travailler.** Une image demandée est fabriquée puis oubliée. La minuterie d\'un giveaway s\'efface si je redémarre : il se termine alors d\'un clic droit.',
         '**Ce que voit Discord.** Comme pour tout bot, Discord sait quelles commandes sont utilisées.',
       ].join('\n\n'),
