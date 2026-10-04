@@ -32,6 +32,10 @@ const PERMISSIONS = [
   PermissionFlagsBits.UseExternalEmojis,
   PermissionFlagsBits.ManageRoles,
   PermissionFlagsBits.SendPolls,
+  // Pour le salon piège (/trap) : bannir, supprimer le message, marquer le sujet du salon
+  PermissionFlagsBits.BanMembers,
+  PermissionFlagsBits.ManageMessages,
+  PermissionFlagsBits.ManageChannels,
 ].filter(Boolean);
 
 /**

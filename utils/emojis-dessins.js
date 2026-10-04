@@ -314,6 +314,66 @@ const DESSINS = {
     ctx.restore();
   },
 
+  /** Le sens interdit : le salon piège */
+  interdit(ctx) {
+    disque(ctx, 264, 266, 206, C.ROUGE_OMBRE);
+    disque(ctx, 256, 256, 206, C.ROUGE);
+    pave(ctx, 116, 214, 280, 84, 28, C.CREME);
+    reflet(ctx, 118, 110, 70, 24, 0.45);
+  },
+
+  /** Le pot de miel : c'est le nom de ce genre de piège */
+  miel(ctx) {
+    deuxTons(ctx, () => rectArrondi(ctx, 86, 150, 340, 312, 110), C.OR, C.OR_OMBRE, 340);
+    pave(ctx, 106, 110, 300, 70, 26, C.CREME);
+    trait(ctx, [[112, 176], [400, 176]], 14, C.CORAIL);
+    // Le miel qui coule sous le couvercle
+    ctx.fillStyle = C.OR;
+    ctx.beginPath();
+    ctx.moveTo(150, 180);
+    ctx.lineTo(362, 180);
+    ctx.quadraticCurveTo(360, 230, 330, 226);
+    ctx.quadraticCurveTo(300, 260, 280, 214);
+    ctx.quadraticCurveTo(250, 250, 220, 212);
+    ctx.quadraticCurveTo(170, 240, 150, 180);
+    ctx.fill();
+    // L'étiquette
+    pave(ctx, 160, 300, 192, 100, 20, C.CREME);
+    courbe(ctx, [196, 350, 226, 322, 256, 378, 316, 350], 18, C.OR_OMBRE);
+    reflet(ctx, 116, 220, 20, 110, 0.5);
+  },
+
+  /** La poignée de main : un partenariat */
+  partenaire(ctx) {
+    // Deux bras qui montent l'un vers l'autre et se serrent la main au sommet.
+    // Chaque bras est dessiné le long de son axe : la main, puis la manche et son revers.
+    const bras = (x, y, angle, manche, ombre, main) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      pave(ctx, 90, -64, 220, 128, 64, main);
+      pave(ctx, -44, -80, 180, 160, 34, manche);
+      pave(ctx, -44, 18, 180, 62, 30, ombre);
+      pave(ctx, 104, -80, 38, 160, 16, C.CREME);
+      ctx.restore();
+    };
+    const PENTE = 0.74;
+    const BAS = 372;
+    // Le bras de droite, derrière
+    bras(446, BAS, Math.PI + PENTE, C.CORAIL, C.CORAIL_OMBRE, C.JAUNE_OMBRE);
+    // Le bras de gauche, devant
+    bras(66, BAS, -PENTE, C.VERT, C.VERT_OMBRE, C.JAUNE);
+    // Les doigts de la main de droite, refermés sur celle de gauche
+    ctx.save();
+    ctx.translate(446, BAS);
+    ctx.rotate(Math.PI + PENTE);
+    for (const y of [8, 46]) pave(ctx, 246, y - 14, 76, 28, 14, C.JAUNE_OMBRE);
+    ctx.restore();
+    // Le pouce de la main de gauche, levé
+    trait(ctx, [[262, 186], [286, 112]], 52, C.JAUNE);
+    reflet(ctx, 252, 138, 16, 34, 0.45);
+  },
+
   /** Le micro : un salon vocal */
   vocal(ctx) {
     arc(ctx, 256, 226, 138, Math.PI * 0.08, Math.PI * 0.92, 40, C.ARDOISE);

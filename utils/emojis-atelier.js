@@ -39,6 +39,8 @@ const C = {
   ROUGE_OMBRE: '#b83b32',
   ARDOISE: '#6d8395',
   ARDOISE_OMBRE: '#4c5d6b',
+  JAUNE: '#f7cf4a', // les mains
+  JAUNE_OMBRE: '#e0a92c',
 };
 
 // ─────────── LES GESTES ───────────

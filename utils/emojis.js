@@ -38,6 +38,9 @@ const SECOURS = {
   sablier: '⏳',
   lien: '🔗',
   vocal: '🎙️',
+  interdit: '⛔',
+  miel: '🍯',
+  partenaire: '🤝',
 };
 
 /** clé ➜ « <:nom:id> », rempli au fil de la mise en ligne */
