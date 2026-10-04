@@ -1,39 +1,57 @@
-BOT PUBLIC (nom provisoire : Poulpi)
-====================================
+BOT PUBLIC : POULPI
+===================
 
 Un bot Discord que n'importe quel serveur peut inviter. Il ne garde AUCUNE donnée :
-pas de base de données, rien d'écrit sur le disque. Il ne lit pas les messages des
-salons et ne demande aucun accès « privilégié » à Discord.
+pas de base de données, rien d'écrit sur le disque. Il ne lit pas ce que les membres
+écrivent (Discord ne lui donne pas le contenu des messages) et ne demande aucun accès
+« privilégié » à Discord.
 
 Ce qu'il fait
 -------------
-Rôles à boutons
-  /roles panneau          un panneau où chacun prend ou rend un rôle (boutons ou menu,
-                          plusieurs rôles ou un seul à la fois)
-Embeds et annonces
-  /embed creer            un encart écrit dans un formulaire, avec une mention possible
-  /embed bouton           ajoute un bouton-lien sous un message du bot
+Rôles
+  /roles                  un panneau où chacun prend ou rend un rôle d'un clic.
+                          Deux champs : le titre, et les rôles mentionnés à la suite
+                          (@Rouge @Bleu @Vert). En option : un seul rôle à la fois,
+                          un menu déroulant au lieu de boutons. 20 rôles au plus.
+Annonces
+  /embed                  un encart écrit dans un formulaire : titre, texte, couleur,
+                          image, boutons-liens (« Texte | https://… », un par ligne).
+                          En option : le salon, un rôle à prévenir.
   clic droit sur un encart > Applications > Modifier l'embed
+                          rouvre le même formulaire, déjà rempli
+  /partenariat            ouvre un formulaire où coller la pub du partenaire. Le bot
+                          la publie telle quelle (elle ne notifie personne), puis
+                          poste le remerciement. En option : le représentant, le
+                          salon, le rôle à prévenir, le rôle « partenaire » à donner.
 Sondages et tirages
-  /sondage                un sondage Discord, jusqu'à 10 choix
-  /tirage liste           un tirage parmi des noms
-  /tirage vocal           un tirage parmi les personnes d'un salon vocal
-  /giveaway               un cadeau à gagner, on participe avec la réaction 🎉
+  /sondage                un sondage Discord : la question, puis les choix séparés
+                          par des virgules (10 au plus)
+  /tirage                 avec des noms : un tirage parmi eux. Sans nom : parmi les
+                          personnes du salon vocal où l'on se trouve.
+  /giveaway               un cadeau à gagner, on participe avec la réaction du bot
   clic droit sur un message > Applications > Tirer au sort (réactions)
   clic droit sur un giveaway > Applications > Terminer le giveaway
+Sécurité
+  /trap installer         fait du salon où l'on est un SALON PIÈGE : le bot y poste
+                          l'avertissement (traduit en 13 langues d'un clic). Dès lors,
+                          qui y écrit est banni aussitôt, son message supprimé.
+                          En option : le salon où prévenir le staff.
+  /trap retirer           le salon redevient normal (panneau retiré, sujet nettoyé)
 Images
-  /avatar  /banniere  /icone  /emoji     l'image en grand, avec les liens
+  /avatar                 l'avatar en grand, et la bannière du profil s'il y en a une
+  /icone  /emoji          l'image en grand, avec les liens
   /couleur                la fiche d'une couleur
   /qr                     un QR code
   clic droit sur un message > Applications > Citation en image
   clic droit sur un membre > Applications > Avatar en grand
 Et aussi
-  /aide                   la liste, le lien pour ajouter le bot
-  /confidentialite        ce que le bot garde : rien
+  /help                   la liste, le lien pour ajouter le bot, et le bouton
+                          « Vie privée » (ce que le bot garde : rien)
 
-Réservé au staff par défaut : /roles (Gérer les rôles), /embed, /giveaway et les
-tirages par réactions (Gérer les messages). Chaque serveur peut changer cela dans
-Paramètres du serveur > Intégrations.
+Réservé au staff par défaut : /roles (Gérer les rôles), /embed, /partenariat, /giveaway
+et les tirages par réactions (Gérer les messages), /trap (Administrateur, et il faut
+pouvoir bannir). Chaque serveur peut changer cela dans Paramètres du serveur >
+Intégrations.
 
 
 METTRE LE BOT EN LIGNE (une seule fois)
@@ -52,19 +70,21 @@ METTRE LE BOT EN LIGNE (une seule fois)
 
 3. Sur l'hébergeur, créer un fichier nommé  .env  à côté de index.js, avec une ligne :
      TOKEN=le_jeton_copié_à_l'étape_1
-   (le fichier .env.exemple montre la forme ; ne mets jamais le jeton ailleurs)
+   Le jeton ne va QUE dans ce fichier .env, sur l'hébergeur. Jamais dans .env.exemple
+   (qui n'est qu'un modèle, sans vrai jeton), jamais dans un message, jamais sur GitHub.
+   Qui a le jeton pilote le bot : s'il a été montré quelque part, « Reset Token ».
 
 4. Démarrer. La console doit dire :
      ✅ NomDuBot#1234 en ligne dans 0 serveur(s)
      📮 18 commandes déclarées à Discord
-     🎨 Émojis : 17/17 en ligne (17 nouveau(x))
+     🎨 Émojis : 20/20 en ligne (20 nouveau(x))
      🪪 Fiche du bot complétée : description, mots-clés, bouton d'ajout
    Les deux dernières lignes ne font leur travail qu'au premier démarrage : ensuite les
    émojis sont retrouvés, et la fiche n'est plus touchée.
 
-5. Inviter le bot : dans Discord, tape /aide en message privé au bot, ou prends le lien
+5. Inviter le bot : dans Discord, tape /help en message privé au bot, ou prends le lien
    dans le portail (OAuth2 > URL Generator : bot + applications.commands). Le bouton
-   « M'ajouter à un serveur » de /aide donne le bon lien, avec les bonnes permissions.
+   « M'ajouter à un serveur » de /help donne le bon lien, avec les bonnes permissions.
 
 
 CHANGER LE NOM, LES COULEURS, LES LIENS
@@ -77,7 +97,7 @@ Claude Design pour la dessiner.
 
 SES ÉMOJIS
 ----------
-Le bot a 17 émojis à lui, dessinés par son code (utils\emojis-dessins.js) dans le style
+Le bot a 20 émojis à lui, dessinés par son code (utils\emojis-dessins.js) dans le style
 du logo : aplats, deux tons, contour d'encre. Au démarrage il les envoie à Discord comme
 émojis de SON application : rien à déposer à la main, et il peut s'en servir dans tous
 les serveurs. Tant qu'ils ne sont pas en ligne, il écrit l'émoji standard à la place.
@@ -94,6 +114,26 @@ son profil avec les bonnes permissions. Les textes sont dans config.js (profil).
 est déjà écrit sur le portail n'est jamais remplacé.
 
 
+LE SALON PIÈGE
+--------------
+Un « pot de miel » : un salon où aucun vrai membre n'a de raison d'écrire. Les bots de
+spam et les comptes piratés écrivent partout : ils s'y font prendre.
+- Crée un salon (par exemple « n-écris-pas-ici »), place-le tout en haut, laisse tout
+  le monde y écrire, puis lance /trap installer dedans.
+- Le bot a besoin, dans ce salon : Voir le salon, Envoyer des messages, Intégrer des
+  liens, Voir les anciens messages, Gérer les messages, Gérer les salons ; et, sur le
+  serveur : Bannir des membres. Son rôle doit être AU-DESSUS des membres à bannir.
+- Ne sont jamais pris : le propriétaire, quiconque a un pouvoir de gestion ou de
+  modération, les bots, les webhooks.
+- Sans base de données, le piège tient dans deux choses que Discord garde : une marque
+  dans le sujet du salon, et le panneau d'avertissement. Sans le panneau, le piège
+  s'arrête tout de suite. Recopier la marque dans un autre salon ne fait rien.
+- Discord ne laisse changer le sujet d'un salon que deux fois par dix minutes : si tu
+  installes et retires le piège plusieurs fois de suite, le bot te dit d'attendre.
+- NE TESTE PAS le piège avec ton propre compte de membre : tu serais banni pour de
+  vrai. Le propriétaire et le staff, eux, ne risquent rien (ils ne sont jamais pris).
+
+
 CE QU'IL FAUT SAVOIR
 --------------------
 - Giveaways : la minuterie vit en mémoire. Si le bot redémarre avant la fin, le
@@ -102,12 +142,16 @@ CE QU'IL FAUT SAVOIR
 - Rôles : le rôle du bot doit être placé AU-DESSUS des rôles qu'il distribue. Un panneau
   refuse les rôles qui donnent des pouvoirs (administration, modération) : c'est voulu,
   pour qu'un panneau ne donne jamais ces pouvoirs à tout le monde.
+- Partenariats : la pub est publiée telle quelle, mais elle ne notifie personne (un
+  @everyone collé dedans reste du texte). Seul le remerciement prévient le rôle choisi.
 - Images : la police Outfit voyage dans utils\polices-outfit.js. Les émojis standards
   sont retirés des citations (la police ne les connaît pas).
+- Mémoire : le bot ne garde aucun message et très peu de membres en mémoire, pour tenir
+  sur un petit hébergeur même dans beaucoup de serveurs.
 - Au-delà de 100 serveurs, Discord demande de faire vérifier le bot (pièce d'identité du
   propriétaire). Comme le bot n'utilise aucun accès privilégié, il n'y a rien d'autre à
   justifier. Il faudra une page « conditions » et une page « confidentialité » : le
-  texte de /confidentialite peut servir de base.
+  texte du bouton « Vie privée » de /help peut servir de base.
 - Rien n'a pu être lancé avec Node sur ce PC : le code est vérifié dans Chrome contre un
   faux Discord (voir plus bas). Le premier démarrage sur l'hébergeur est le vrai essai.
 
@@ -118,5 +162,5 @@ VÉRIFIER LE CODE APRÈS UNE MODIFICATION (sans Node)
      powershell -ExecutionPolicy Bypass -File "..\..\Site gifnelio - outils\serveur-local.ps1" -Racine ".." -Essais "essais" -Port 8651
 2. Dans Git Bash, depuis le dossier « outils » :
      bash verif.sh
-   La dernière ligne doit dire « 0 echec(s) ».
+   La dernière ligne doit dire « 0 echec(s) » (242 essais).
 3. Pour voir les images que le bot fabrique : http://localhost:8651/__apercu.html

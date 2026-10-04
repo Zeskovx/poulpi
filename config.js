@@ -7,7 +7,7 @@
 // ─────────────────────────────────────────────────────────────
 
 module.exports = {
-  // Le nom affiché dans /aide et sur les images (provisoire : change-le librement)
+  // Le nom affiché dans /help et sur les images
   nom: 'Poulpi',
 
   // Une phrase pour dire ce qu'il fait
@@ -17,10 +17,10 @@ module.exports = {
   // démarrage si elle est vide ; ce qui est déjà écrit sur le portail n'est pas remplacé.
   profil: {
     description:
-      'La boîte à outils de ton serveur : rôles à boutons, embeds, sondages, tirages au sort, giveaways et images.\n' +
-      'Gratuit. Je ne garde aucune donnée et je ne lis pas tes salons.\n' +
-      'Tape /aide pour commencer.',
-    tags: ['utilitaire', 'rôles', 'sondages', 'giveaways', 'embeds'], // cinq au plus
+      'La boîte à outils de ton serveur : rôles à boutons, embeds, partenariats, sondages, tirages au sort, giveaways, salon piège anti-raid et images.\n' +
+      'Gratuit. Je ne garde aucune donnée et je ne lis pas ce que tu écris.\n' +
+      'Tape /help pour commencer.',
+    tags: ['utilitaire', 'rôles', 'sondages', 'giveaways', 'anti-raid'], // cinq au plus
   },
 
   // Les couleurs des embeds (nombres) et des images (texte)
@@ -37,7 +37,7 @@ module.exports = {
     corail: '#f0795a',
   },
 
-  // Les liens montrés dans /aide
+  // Les liens montrés dans /help
   liens: {
     aide: 'https://discord.gg/a47t9Cm9ze', // le serveur où demander de l'aide
     site: 'https://gifnelio.netlify.app/', // le studio GIF de Nélio

@@ -6,18 +6,20 @@
 //   qu'il sait tient dans la commande qu'on lui envoie, ou dans le message
 //   sur lequel on clique.
 //
-//   Il ne lit pas les messages des salons et ne demande aucun accès
-//   « privilégié » à Discord : seulement la liste des serveurs, et qui est
-//   dans quel salon vocal (pour le tirage au sort en vocal).
+//   Il ne demande aucun accès « privilégié » à Discord : la liste des
+//   serveurs, qui est dans quel salon vocal (pour le tirage en vocal), et
+//   le fait qu'un message vient d'être posté (pour le salon piège). Le
+//   CONTENU des messages ne lui est pas donné : il ne lit pas ce qu'on écrit.
 // ============================================
 require('dotenv').config();
 const path = require('node:path');
-const { Client, GatewayIntentBits, Events, ActivityType } = require('discord.js');
+const { Client, GatewayIntentBits, Events, ActivityType, Options } = require('discord.js');
 const config = require('./config');
 const { charger, cle } = require('./utils/chargement');
 const { refuser, expliquer } = require('./utils/reponses');
 const Emojis = require('./utils/emojis');
 const Application = require('./utils/application');
+const Piege = require('./utils/piege');
 
 // 🛡️ Filet de sécurité : une erreur non prévue ne fait pas tomber le bot
 process.on('unhandledRejection', (erreur) => {
@@ -32,11 +34,23 @@ if (!process.env.TOKEN) {
   process.exit(1);
 }
 
+/** Dans une réserve bornée, le bot lui-même n'est jamais écarté */
+const moiSeul = (element) => element.id === element.client.user.id;
+
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMessages],
   // Par défaut, rien de ce que le bot écrit ne notifie qui que ce soit :
   // chaque commande qui doit prévenir quelqu'un le dit elle-même.
   allowedMentions: { parse: [], repliedUser: false },
+  // Un bot public voit passer les messages de tous ses serveurs : il n'en garde
+  // AUCUN en mémoire, et très peu de membres. Sans ces limites, la mémoire de
+  // l'hébergeur se remplirait avec le nombre de serveurs.
+  makeCache: Options.cacheWithLimits({
+    ...Options.DefaultMakeCacheSettings,
+    MessageManager: 0,
+    GuildMemberManager: { maxSize: 100, keepOverLimit: moiSeul },
+    UserManager: { maxSize: 200, keepOverLimit: moiSeul },
+  }),
 });
 
 const { commandes, composants } = charger(path.join(__dirname, 'commands'));
@@ -47,7 +61,7 @@ function afficherStatut() {
   const n = client.guilds.cache.size;
   client.user.setPresence({
     status: 'online',
-    activities: [{ name: 'statut', type: ActivityType.Custom, state: `/aide · ${n} serveur${n > 1 ? 's' : ''}` }],
+    activities: [{ name: 'statut', type: ActivityType.Custom, state: `/help · ${n} serveur${n > 1 ? 's' : ''}` }],
   });
 }
 
@@ -86,6 +100,18 @@ client.on(Events.GuildCreate, (guild) => {
 client.on(Events.GuildDelete, () => {
   console.log(`➖ Un serveur en moins (${client.guilds.cache.size} au total)`);
   afficherStatut();
+});
+
+// Le salon piège : un message posté dans un salon marqué vaut un bannissement
+// (utils/piege.js). Partout ailleurs, le message n'est même pas regardé.
+client.on(Events.MessageCreate, (message) => {
+  Piege.surMessage(message).catch((e) => console.error('[piège]', e.message));
+});
+// Un message supprimé dans un salon : ce qu'on sait de son piège est à revérifier.
+// Retirer le panneau d'avertissement désarme ainsi le piège tout de suite. Le bot ne
+// gardant aucun message en mémoire, il écoute ce que Discord annonce, sans rien lire d'autre.
+client.on(Events.Raw, (paquet) => {
+  if (paquet?.t === 'MESSAGE_DELETE' || paquet?.t === 'MESSAGE_DELETE_BULK') Piege.oublier(paquet.d?.channel_id);
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {

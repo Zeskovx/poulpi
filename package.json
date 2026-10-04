@@ -1,7 +1,7 @@
 {
   "name": "bot-public",
   "version": "1.0.0",
-  "description": "Bot Discord public : rôles à boutons, embeds, sondages, tirages et images. Ne garde aucune donnée.",
+  "description": "Bot Discord public : rôles à boutons, embeds, partenariats, sondages, tirages, salon piège et images. Ne garde aucune donnée.",
   "main": "index.js",
   "type": "commonjs",
   "scripts": {
