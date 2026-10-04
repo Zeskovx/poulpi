@@ -8,7 +8,9 @@
 //  sur le portail des développeurs.
 //
 //  Il ne remplace JAMAIS ce qui est déjà rempli : une description écrite
-//  à la main sur le portail reste la tienne.
+//  à la main sur le portail reste la tienne. Seule exception : un bouton
+//  d'ajout qui n'amènerait pas le bot dans le serveur (réglage d'origine
+//  d'une application neuve) est complété.
 //
 //  Deux réglages ne peuvent pas être changés par le bot, seulement
 //  vérifiés : « Public Bot » (allumé d'office sur une application neuve)
@@ -41,35 +43,43 @@ const PERMISSIONS = [
 /**
  * Complète la fiche de l'application.
  * @param {import('discord.js').Client} client
- * @returns {Promise<{ modifie: string[], public: boolean }>}
+ * @returns {Promise<{ modifie: string[], refus: string[], public: boolean }>}
+ *   `refus` : les réglages que Discord a refusés, avec sa raison
  */
 async function preparer(client, permissions = PERMISSIONS) {
   const route = typeof Routes.currentApplication === 'function' ? Routes.currentApplication() : '/applications/@me';
   const fiche = await client.rest.get(route);
-  const corps = {};
   const modifie = [];
+  const refus = [];
+  // Chaque réglage part seul : si Discord en refuse un, les autres passent quand même
+  const poser = async (nom, corps) => {
+    try {
+      await client.rest.patch(route, { body: corps });
+      modifie.push(nom);
+    } catch (e) {
+      refus.push(`${nom} (${e.message})`);
+    }
+  };
 
-  if (!fiche.description && config.profil.description) {
-    corps.description = config.profil.description;
-    modifie.push('description');
-  }
-  if (!(fiche.tags || []).length && config.profil.tags.length) {
-    corps.tags = config.profil.tags;
-    modifie.push('mots-clés');
-  }
-  // L'ajout à un serveur (« 0 ») : les deux portées et les permissions du bot.
-  // Les autres réglages d'installation, s'il y en a, sont laissés tels quels.
+  if (!fiche.description && config.profil.description) await poser('description', { description: config.profil.description });
+  if (!(fiche.tags || []).length && config.profil.tags.length) await poser('mots-clés', { tags: config.profil.tags });
+
+  // L'ajout à un serveur (« 0 ») doit amener le bot lui-même (portée « bot ») avec ses
+  // permissions. Une application neuve ne propose que ses commandes : sans le bot dans le
+  // serveur, elles ne marcheraient pas. Un réglage qui a déjà la portée « bot » est gardé
+  // tel quel, comme les autres façons d'installer.
   const installation = fiche.integration_types_config || {};
-  if (!installation['0']?.oauth2_install_params) {
-    corps.integration_types_config = {
-      ...installation,
-      0: { oauth2_install_params: { scopes: PORTEES, permissions: String(new PermissionsBitField(permissions).bitfield) } },
-    };
-    modifie.push("bouton d'ajout");
+  const actuel = installation['0']?.oauth2_install_params;
+  if (!(actuel?.scopes || []).includes('bot')) {
+    await poser("bouton d'ajout", {
+      integration_types_config: {
+        ...installation,
+        0: { oauth2_install_params: { scopes: PORTEES, permissions: String(new PermissionsBitField(permissions).bitfield) } },
+      },
+    });
   }
 
-  if (modifie.length) await client.rest.patch(route, { body: corps });
-  return { modifie, public: fiche.bot_public !== false };
+  return { modifie, refus, public: fiche.bot_public !== false };
 }
 
 module.exports = { preparer, PORTEES, PERMISSIONS };

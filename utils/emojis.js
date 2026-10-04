@@ -17,7 +17,9 @@
 const PREFIXE = 'ico';
 const VERSION = 'p1';
 /** Les émojis refaits seuls : clé ➜ version (« p2 ») */
-const VERSIONS = {};
+const VERSIONS = {
+  partenaire: 'p2', // la poignée de main, redessinée : deux bras qui se rejoignent
+};
 
 /** Chaque émoji du bot, et l'émoji standard qui le remplace tant qu'il n'est pas en ligne */
 const SECOURS = {
