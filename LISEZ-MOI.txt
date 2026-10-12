@@ -1,263 +1,631 @@
-BOT PUBLIC : POULPI
-===================
+POULPI (version 4.5, du 12 octobre 2026)
+========================================
 
-Un bot Discord que n'importe quel serveur peut inviter. Il ne garde AUCUNE donnée :
-pas de base de données, rien d'écrit sur le disque. Il ne lit pas ce que les membres
-écrivent (Discord ne lui donne pas le contenu des messages) et ne demande aucun accès
-« privilégié » à Discord.
+Un bot Discord public : n'importe quel serveur peut l'inviter, et chaque serveur le règle
+à son goût avec /config (couleur, bienvenue, tickets, signalements, partenariats…).
 
-Ce qu'il fait (27 commandes)
-----------------------------
-Accueil
-  /presentation           pose le panneau « Présente-toi ». Un membre clique, répond à
-                          un formulaire, et sa fiche est publiée dans le salon, ouverte
-                          par son PASSEPORT dessiné. Un fil de discussion s'ouvre sous
-                          chaque fiche. Voir « LES PRÉSENTATIONS » plus bas.
-  /reglement              ouvre un formulaire où écrire le règlement, puis le poste.
-                          En option : le rôle donné à qui clique « J'accepte ».
-  /roles                  un panneau où chacun prend ou rend un rôle d'un clic.
-                          Deux champs : le titre, et les rôles mentionnés à la suite
-                          (@Rouge @Bleu @Vert). En option : « type » (plusieurs rôles
-                          ou un seul à la fois), « forme » (des boutons ou un menu
-                          déroulant). 20 rôles au plus.
-Annonces
-  /embed                  un encart écrit dans un formulaire : titre, texte, couleur,
-                          image, boutons-liens (« Texte | https://… », un par ligne).
-                          En option : un rôle à prévenir.
-  clic droit sur un encart > Applications > Modifier l'embed
-                          rouvre le même formulaire, déjà rempli
-  /partenariat            ouvre un formulaire où coller la pub du partenaire. Le bot
-                          la publie telle quelle (elle ne notifie personne), puis
-                          poste le remerciement. En option : le représentant, le rôle
-                          à prévenir, le rôle « partenaire » à donner.
-Idées, sondages et tirages
-  /suggestion             pose la BOÎTE À IDÉES. Un membre clique, écrit son idée, et
-                          elle est publiée avec ses deux réactions de vote et son fil.
-                          Une idée proche d'une autre est signalée. Le staff répond
-                          d'un clic. Voir « LA BOÎTE À IDÉES » plus bas.
-  /sondage                un sondage Discord : la question, puis les choix séparés
-                          par des virgules (10 au plus). En option : la durée, et
-                          « votes » (un seul choix ou plusieurs).
-  /tirage                 avec des noms : un tirage parmi eux. Sans nom : parmi les
-                          personnes du salon vocal où l'on se trouve.
-  /giveaway               un cadeau à gagner, on participe avec la réaction du bot
-  clic droit sur un message > Applications > Tirer au sort (réactions)
-  clic droit sur un giveaway > Applications > Terminer le giveaway
-Staff et sécurité
-  /ticket                 pose le panneau des tickets. Chaque demande ouvre un FIL
-                          PRIVÉ entre le membre et le staff. En option : le rôle du
-                          staff à prévenir. Voir « LES TICKETS » plus bas.
-  /trap installer         fait du salon où l'on est un SALON PIÈGE : le bot y poste
-                          l'avertissement (traduit en 13 langues d'un clic). Dès lors,
-                          qui y écrit est banni aussitôt, son message supprimé.
-                          En option : le salon où prévenir le staff.
-  /trap retirer           le salon redevient normal (panneau retiré, sujet nettoyé)
-  /clear                  supprime des messages (1 à 100), ou seulement ceux d'un membre
-  /lock  /unlock          ferme le salon à @everyone, puis le rouvre
-  /slowmode               règle le mode lent du salon (dans une liste)
-Images et fiches
-  /avatar                 l'avatar en grand, et la bannière du profil s'il y en a une
-  /membre  /serveur       la fiche d'un membre, celle du serveur
-  /couleur                la fiche d'une couleur
-  /qr                     un QR code
-  clic droit sur un message > Applications > Citation en image
-  clic droit sur un membre > Applications > Avatar en grand
-Jeu
-  /morpion                une partie à deux, jouée avec des boutons
-Et aussi
-  /help                   la liste, le lien pour ajouter le bot, et le bouton
-                          « Vie privée » (ce que le bot garde : rien)
-
-Des commandes simples : aucune ne demande de désigner un salon (elle agit là où on la
-lance, sauf le salon des alertes du piège), aucun paramètre « True / False » (les choix
-sont écrits en français, dans une liste), quatre paramètres au plus.
-
-Réservé au staff par défaut : /roles (Gérer les rôles), /embed, /partenariat, /giveaway,
-/clear et les tirages par réactions (Gérer les messages), /lock, /unlock, /slowmode
-(Gérer les salons), /presentation, /ticket, /suggestion, /reglement (Gérer le serveur), /trap
-(Administrateur, et il faut pouvoir bannir). Chaque serveur peut changer cela dans
-Paramètres du serveur > Intégrations.
+LA RÈGLE : aucune donnée de membre n'est gardée. Ni niveaux, ni profils, ni historique de
+tickets ou de signalements. La seule chose que Poulpi garde, ce sont les RÉGLAGES de chaque
+serveur, rangés par identifiant de serveur dans une base MongoDB (un document par serveur).
+Il ne lit pas ce que les membres écrivent : Discord ne lui donne pas le contenu des messages.
 
 
-METTRE LE BOT EN LIGNE (une seule fois)
----------------------------------------
-1. Créer l'application
-   https://discord.com/developers/applications > New Application > donne-lui son nom.
-   Onglet Bot : mets la photo de profil, puis « Reset Token » et copie le jeton.
-   Laisse les trois « Privileged Gateway Intents » ÉTEINTS : le bot n'en a pas besoin.
-   Laisse « Public Bot » allumé : c'est ce qui permet aux autres de l'inviter.
+CE QUI EST NOUVEAU DANS LA 4.5
+------------------------------
+- Les bannières sont refaites, dans un style à elles : le nom du serveur et le titre sur la
+  nuit, puis un grand aplat à la couleur du serveur, coupé en biais, où le SUJET est
+  dessiné (une boîte aux lettres pour les tickets, un cadeau et ses ballons pour les
+  giveaways, un bouclier pour les signalements, un livre pour le règlement, une porte pour
+  la bienvenue, une ampoule pour les idées…). Des objets que tout le monde reconnaît, sans
+  thème particulier : la bannière va à n'importe quel serveur. Poulpi n'apparaît plus que
+  sur ses propres bannières. Les dessins sont dans utils\scenes.js.
+- Des cartes (utils\cartes.js) pour les commandes qui parlent de quelqu'un ou de quelque
+  chose de précis : le message de bienvenue montre le nouveau membre (son avatar, son
+  nom, son rang d'arrivée), et /infos-serveur montre le serveur (son icône, son nom, ses
+  chiffres). La carte prend la place de la bannière. Rien n'est gardé : l'image est
+  dessinée, envoyée, oubliée. Si le serveur a mis sa propre image de bienvenue, ou a
+  réglé /config (« Images des encarts ») sur autre chose que « tout », il n'y a pas de carte.
+- /infos-serveur : la fiche est refaite. Sous la carte, les chiffres sont rangés en
+  colonnes (membres et membres en ligne, propriétaire, création, salons, rôles et émojis,
+  boosts avec une jauge vers le niveau suivant), puis la sécurité du serveur (niveau de
+  vérification, filtre des images, salon du règlement). En bas, des boutons ouvrent
+  l'icône et la bannière du serveur en grand.
+- /help : le bouton « Serveur d'aide » mène maintenant au serveur de Poulpi (le lien est
+  dans config.js, à la ligne « aide »).
+- La pub du serveur de support (celle des partenariats) présente le bot ET son serveur.
+  Ses liens sont à la fin : d'abord l'invitation du serveur, puis le lien du bot, et tout
+  en bas l'adresse de sa bannière, que Discord montre en image (l'image est un fichier du
+  site : poulpi-banniere.png). « Refaire les panneaux » la met à jour. Le même texte, prêt
+  à copier, est dans pub-serveur-poulpi.txt.
+- LA TRANSCRIPTION DES TICKETS, au choix de chaque serveur : /config (« Tickets »), réglage
+  « transcription ». À la fermeture d'un ticket, Poulpi le relit et joint son texte (un
+  fichier .txt : qui a écrit quoi, à quelle heure) à la ligne du salon des logs. Le
+  panneau et chaque ticket préviennent le membre. Poulpi n'en garde rien : le fichier est
+  dans le salon des logs du serveur. Sans ce réglage, rien ne change : un ticket fermé ne
+  laisse rien. IL FAUT ALLUMER UN ACCÈS SUR LE PORTAIL, voir « Les tickets » plus bas.
+- Les boutons du panneau des notifications ne montrent plus l'émoji classique du nom du
+  rôle : seulement l'émoji dessiné du bot.
+- Douze nouveaux émojis dessinés : cloche, question, bestiole (bug), fusée, couronne,
+  bouée, robot, cœur, calendrier, pouce levé, pouce baissé, éprouvette. Le bot les envoie
+  tout seul au démarrage.
+- /config est maintenant UNE SEULE commande, sans sous-commande ni option. Elle envoie un
+  encart qui réunit TOUS les réglages, avec un menu déroulant : on choisit un réglage, sa
+  fiche s'ouvre à la place, et tout s'y change sur place (un menu pour un salon, un rôle
+  ou un choix ; un bouton pour une couleur ou un texte). « Commandes », dans le même menu,
+  active ou désactive une commande du serveur. Les anciennes sous-commandes (« couleur »,
+  « tickets »…) n'existent plus : Discord les retire tout seul au redémarrage du bot.
+- Sur le serveur de support, /installer-support a deux actions de plus :
+  « Refaire les panneaux » redessine sur place chaque panneau (nouvelles bannières,
+  nouveaux textes, mêmes boutons), et « Sécuriser le serveur » règle le niveau de
+  vérification, le filtre des images, les permissions de @everyone, quatre règles
+  d'AutoMod (mentions en masse, spam, contenus choquants, arnaques et invitations), puis
+  crée le salon piège. C'est Discord qui bloque les messages : Poulpi ne lit toujours rien.
+- /rappel : un rappel qui revient tout seul dans un salon, toutes les N heures (de 1 à
+  168), avec un rôle prévenu si on en choisit un. L'exemple type : le /bump de Disboard,
+  toutes les 2 heures. Voir « Les rappels » plus bas.
 
-2. Créer un nouveau serveur sur ton hébergeur (comme pour PalamaBot, en Node 18 ou plus)
-   et y envoyer :
-     index.js   config.js   package.json
-     le dossier commands   le dossier utils
-   Le dossier « outils » et le dossier « profil » ne servent pas sur l'hébergeur.
-
-3. Sur l'hébergeur, créer un fichier nommé  .env  à côté de index.js, avec une ligne :
-     TOKEN=le_jeton_copié_à_l'étape_1
-   Le jeton ne va QUE dans ce fichier .env, sur l'hébergeur. Jamais dans .env.exemple
-   (qui n'est qu'un modèle, sans vrai jeton), jamais dans un message, jamais sur GitHub.
-   Qui a le jeton pilote le bot : s'il a été montré quelque part, « Reset Token ».
-
-4. Démarrer. La console doit dire :
-     ✅ NomDuBot#1234 en ligne dans 0 serveur(s)
-     📮 27 commandes déclarées à Discord
-     🎨 Émojis : 20/20 en ligne (20 nouveau(x))
-     🪪 Fiche du bot complétée : description, mots-clés, bouton d'ajout
-   Les deux dernières lignes ne font leur travail qu'au premier démarrage : ensuite les
-   émojis sont retrouvés, et la fiche n'est plus touchée.
-
-5. Inviter le bot : dans Discord, tape /help en message privé au bot, ou prends le lien
-   dans le portail (OAuth2 > URL Generator : bot + applications.commands). Le bouton
-   « M'ajouter à un serveur » de /help donne le bon lien, avec les bonnes permissions.
-
-Mettre à jour le bot : renvoyer index.js, config.js et les dossiers commands et utils,
-puis redémarrer. Les commandes ajoutées ou retirées suivent toutes seules.
-
-
-CHANGER LE NOM, LES COULEURS, LES LIENS
----------------------------------------
-Tout est dans config.js : nom, devise, couleurs, lien du serveur d'aide et du site.
-Le nom du compte du bot, lui, se change dans le portail des développeurs.
-La photo de profil : profil\prompt-claude-design.txt contient le texte à donner à
-Claude Design pour la dessiner.
-
-
-SES ÉMOJIS
-----------
-Le bot a 20 émojis à lui, dessinés par son code (utils\emojis-dessins.js) dans le style
-du logo : aplats, deux tons, contour d'encre. Au démarrage il les envoie à Discord comme
-émojis de SON application : rien à déposer à la main, et il peut s'en servir dans tous
-les serveurs. Tant qu'ils ne sont pas en ligne, il écrit l'émoji standard à la place.
-Pour en redessiner un : changer son dessin, puis lui donner une version dans VERSIONS
-(utils\emojis.js), par exemple  ok: 'p2' . Au démarrage suivant le nouveau remplace
-l'ancien. Pour les voir : http://localhost:8651/__emojis.html (voir plus bas).
-
-
-SA FICHE PUBLIQUE
------------------
-Au démarrage, le bot remplit lui-même ce qui manque sur sa fiche (portail des
-développeurs) : la description, les mots-clés, et le bouton « Ajouter l'application » de
-son profil avec les bonnes permissions. Les textes sont dans config.js (profil). Ce qui
-est déjà écrit sur le portail n'est jamais remplacé : pour ajouter une permission au
-bouton d'ajout (par exemple celles des fils), c'est sur le portail, onglet Installation.
+FICHIERS À ENVOYER SUR L'HÉBERGEUR POUR PASSER À LA 4.5
+  Le plus simple : config.js, package.json, tout le dossier commands et tout le dossier
+  utils (cinq fichiers y sont nouveaux : scenes.js, emojis-dessins-plus.js, cartes.js,
+  transcription.js et rappels.js ; dans commands, rappel.js est nouveau), et index.js.
+  Aucun fichier à supprimer. Redémarre ensuite le bot.
 
 
-LES PRÉSENTATIONS
------------------
-- Crée un salon « présentations », puis lance /presentation dedans. Le panneau et son
-  bouton « Se présenter » apparaissent.
-- Un membre clique : un premier formulaire (prénom, trois mots, âge, passions, jeux)
-  suffit à publier sa fiche. Un second, facultatif, ajoute sa musique, son film culte,
-  son talent caché, un défaut assumé, et une question tirée au sort parmi seize.
-- La fiche s'ouvre sur son passeport : sa photo de profil, son pseudo, ses trois mots,
-  sa date d'arrivée, un visa, et la bande codée des vrais passeports.
-- Chaque fiche a son fil de discussion, et le panneau redescend sous la dernière fiche.
-- Pour modifier sa fiche, le membre reclique sur « Se présenter » : le formulaire
-  revient déjà rempli, et la fiche est réécrite au lieu d'être publiée en double.
-- Le bot a besoin, dans ce salon : Voir le salon, Envoyer des messages, Intégrer des
-  liens, Joindre des fichiers, Voir les anciens messages ; et Créer des fils publics
-  pour le fil sous chaque fiche (sans elle, la fiche est publiée sans fil).
-- Aucun lien n'est accepté dans une fiche. Seul son auteur la modifie : « Modifier
-  l'embed » est refusé dessus, même pour le staff (qui peut toujours la supprimer).
-- Sans base de données, le bot retrouve la fiche d'un membre parmi les 100 derniers
-  messages du salon. Dans un salon très actif, une vieille fiche n'est plus retrouvée :
-  le membre en publie alors une nouvelle. Garde ce salon pour les présentations.
-- Pour les membres : ferme l'écriture du salon à @everyone, les fiches et les fils
-  suffisent (le bot, lui, garde le droit d'écrire).
+CE QUI ÉTAIT NOUVEAU DANS LA 4.4 : LE MÉNAGE DU SERVEUR DE SUPPORT
+-----------------------------------------------------------------
+/installer-support a une seconde action, « Faire le ménage », pour finir de transformer
+l'ancien serveur BASE. Elle montre d'abord les listes (et les joint en entier dans un
+fichier menage.txt), puis propose quatre boutons, un par geste :
+- « Ranger les rôles » : les rôles gardés prennent leur nom et leur couleur de Poulpi
+  (Fondateur, Poulpi, Administration, Développement, Modération, Support, partenariats,
+  Bots), Poulpi reçoit le rôle à part qui était celui du bot BASE, et tout est remis dans
+  l'ordre en haut de la liste. Rien n'est supprimé.
+- « Supprimer N rôles » : tous les autres rôles d'avant (ni gardés, ni ceux de Poulpi, ni
+  ceux des bots).
+- « Supprimer N salons » : les salons rangés dans « Archives », les archives elles-mêmes
+  et les catégories d'avant restées vides.
+- « Retirer N bots » : ceux de la liste BOTS_A_RETIRER de utils\support.js.
+Les trois derniers sont DÉFINITIFS : seul le propriétaire du serveur peut les lancer, et
+Poulpi redemande « Oui » avant chacun. Tout est expliqué plus bas, dans « LE MÉNAGE ».
+
+FICHIERS À ENVOYER SUR L'HÉBERGEUR POUR PASSER À LA 4.4
+  Depuis la 4.3 :
+    modifiés :  config.js   package.json   commands\support.js   utils\support.js
+  Depuis une version plus ancienne : ajoute les listes des versions d'avant, plus bas.
+  Aucun fichier à supprimer.
 
 
-LES TICKETS
------------
-- Crée un salon « tickets » (ou « aide »), puis lance /ticket dedans, avec le rôle de
-  ton équipe en option. Le panneau propose quatre motifs : Aide, Signalement,
-  Partenariat, Autre.
-- Un membre clique, explique sa demande dans un formulaire, et un FIL PRIVÉ s'ouvre
-  dans ce salon : seuls lui, le rôle du staff et les personnes qui ont « Gérer les
-  fils » le voient.
-- Pour que le rôle du staff soit prévenu ET ajouté au fil, il doit être mentionnable
-  (Paramètres du serveur > Rôles > le rôle > « Autoriser tout le monde à @mentionner
-  ce rôle »). Sinon, donne « Gérer les fils » à ton équipe dans ce salon.
-- « Fermer le ticket » : l'auteur, le rôle du staff, ou qui peut gérer les fils ou les
-  messages. Le fil est verrouillé et rangé ; il reste lisible dans les fils archivés.
-- Un seul ticket ouvert par motif et par membre, et une pause de 30 secondes entre deux
-  ouvertures.
-- Le bot a besoin, dans ce salon : Voir le salon, Envoyer des messages, Intégrer des
-  liens, Créer des fils privés, Envoyer des messages dans les fils, Gérer les fils.
-- Le panneau se personnalise : clic droit dessus > Applications > Modifier l'embed. Ses
-  boutons restent.
-- Le bot ne garde pas de copie des tickets (il ne lit pas les messages) : l'historique
-  d'un ticket, c'est son fil, gardé par Discord.
+CE QUI ÉTAIT NOUVEAU DANS LA 4.3 : LE SERVEUR DE SUPPORT
+---------------------------------------------------------
+Poulpi a maintenant son serveur de support : l'ancien serveur BASE, que Poulpi reconstruit
+lui-même. Tout est expliqué plus bas, dans « LE SERVEUR DE SUPPORT ». En deux mots :
+- /installer-support : une commande qui n'existe QUE sur ce serveur. Elle crée les rôles,
+  les catégories, les salons et leurs permissions, règle Poulpi pour le serveur et pose
+  tous ses panneaux. Elle ne supprime jamais rien.
+- Deux motifs de ticket en plus, pour le support d'un bot ou d'un projet : « Question » et
+  « Bug » (choix « Question et bug » de /ticket-panel).
+- Un panneau de questions fréquentes, et un compteur du nombre de serveurs de Poulpi.
+
+FICHIERS À ENVOYER SUR L'HÉBERGEUR POUR PASSER À LA 4.3
+  Depuis la 4.2 :
+    nouveaux :  commands\support.js   utils\support.js
+    modifiés :  index.js   config.js   package.json   deploy-commands.js
+                utils\ : chargement, habillage, ticket-motifs
+  Depuis une version plus ancienne : ajoute les listes de la 4.2 et de la 4.1, plus bas.
+  Le plus simple, dans tous les cas : renvoyer index.js, config.js, package.json,
+  deploy-commands.js, tout le dossier commands et tout le dossier utils.
+  Aucun fichier à supprimer.
 
 
-LA BOÎTE À IDÉES
-----------------
-- Crée un salon « suggestions », puis lance /suggestion dedans. Le panneau et son
-  bouton « Proposer une idée » apparaissent.
-- Un membre clique et écrit son idée : elle est publiée dans le salon, avec les deux
-  réactions du vote (pour, contre) et un fil pour en discuter. Le panneau redescend
-  sous la dernière idée.
-- Avant de publier, le bot compare l'idée aux dernières du salon. Si une idée proche
-  existe déjà, il le dit sur la fiche et à l'auteur, avec le lien : mieux vaut voter
-  pour elle que la proposer deux fois. L'idée est publiée quand même.
-- Le staff (Gérer les messages) répond avec les trois boutons sous l'idée : En cours,
-  Accepter, Refuser. La fiche change de couleur, note qui a répondu et les votes du
-  moment, et l'auteur est prévenu dans le fil de son idée.
-- Le bot a besoin, dans ce salon : Voir le salon, Envoyer des messages, Intégrer des
-  liens, Ajouter des réactions, Voir les anciens messages ; et Créer des fils publics
-  pour le fil sous chaque idée (sans elle, l'idée est publiée sans fil).
-- Aucun lien n'est accepté dans une idée, et une pause d'une minute sépare deux idées
-  de la même personne. Le texte d'une idée reste celui du membre : « Modifier l'embed »
-  est refusé dessus (le staff peut toujours supprimer le message).
-- Sans base de données : les votes sont des réactions, gardées par Discord (un membre
-  peut donc cocher les deux), et les doublons se cherchent parmi les 100 derniers
-  messages du salon. Garde ce salon pour les idées, fermé à l'écriture pour @everyone.
+CE QUI ÉTAIT NOUVEAU DANS LA 4.2
+--------------------------------
+- Les tickets, comme sur Palama : un bouton par MOTIF (aide, lot gagné, candidature : au
+  choix de l'admin), un NUMÉRO par ticket, écrit dans le nom du salon, et en tête du
+  ticket une bannière où Poulpi tient le ticket numéroté. L'ouverture et la fermeture
+  laissent chacune une ligne dans le salon des logs.
+- Les partenariats et les signalements portent un numéro, eux aussi.
+- Une bannière sur CHAQUE encart public : sondage, idée, signalement, ticket, partenariat,
+  /embed (au nom du serveur), /poulpi, /8ball, /pilepoil, /gif, /infos-serveur, /avatar,
+  /banniere. /config (« Images des encarts ») permet toujours de n'en garder que le trait, ou rien.
+- Les bannières sont redessinées : Poulpi y tient l'objet du sujet, au fond de l'eau.
+- Les émojis : tous ont reçu le même relief ; celui des partenariats est maintenant
+  Poulpi et son copain vert (il figure aussi sur les bannières des partenariats) ; deux
+  nouveaux, la boule magique et la pièce.
+
+FICHIERS DE LA 4.2
+  Depuis la 4.1 :
+    nouveau :   utils\ticket-motifs.js
+    modifiés :  package.json
+                commands\ : embed, fun, images, partenariat, signalement, sondage,
+                            suggestion, tickets, utilitaires
+                utils\ :    emojis, emojis-atelier, emojis-dessins, encarts, habillage,
+                            mascotte, salons-prives
+  Depuis la 4 : tout ce qui précède, plus la liste de la 4.1 (juste en dessous).
+  Le plus simple, dans les deux cas : renvoyer tout le dossier commands, tout le dossier
+  utils, config.js et package.json. Aucun fichier à supprimer.
+  Au premier démarrage, le bot envoie ses nouveaux émojis et retire les anciens tout seul.
+  NE PAS envoyer .env.example ni .env.exemple tant qu'ils contiennent de vrais secrets
+  (voir « ATTENTION AUX SECRETS », plus bas).
 
 
-LE SALON PIÈGE
---------------
-Un « pot de miel » : un salon où aucun vrai membre n'a de raison d'écrire. Les bots de
-spam et les comptes piratés écrivent partout : ils s'y font prendre.
-- Crée un salon (par exemple « n-écris-pas-ici »), place-le tout en haut, laisse tout
-  le monde y écrire, puis lance /trap installer dedans.
-- Le bot a besoin, dans ce salon : Voir le salon, Envoyer des messages, Intégrer des
-  liens, Voir les anciens messages, Gérer les messages, Gérer les salons ; et, sur le
-  serveur : Bannir des membres. Son rôle doit être AU-DESSUS des membres à bannir.
-- Ne sont jamais pris : le propriétaire, quiconque a un pouvoir de gestion ou de
-  modération, les bots, les webhooks.
-- Sans base de données, le piège tient dans deux choses que Discord garde : une marque
-  dans le sujet du salon, et le panneau d'avertissement. Sans le panneau, le piège
-  s'arrête tout de suite. Recopier la marque dans un autre salon ne fait rien.
-- Discord ne laisse changer le sujet d'un salon que deux fois par dix minutes : si tu
-  installes et retires le piège plusieurs fois de suite, le bot te dit d'attendre.
-- NE TESTE PAS le piège avec ton propre compte de membre : tu serais banni pour de
-  vrai. Le propriétaire et le staff, eux, ne risquent rien (ils ne sont jamais pris).
+CE QUI ÉTAIT NOUVEAU DANS LA 4.1
+--------------------------------
+- /panel : UN SEUL panneau pour les tickets, les signalements, les partenariats et les
+  idées. L'admin coche dans un menu ce qu'il propose, et le bot le pose.
+- /annonce : une annonce écrite dans un formulaire, publiée sous une bannière (six au
+  choix : Annonce, Nouveauté, Événement, Important, Mise à jour, Concours).
+- Les bannières : chaque panneau, les annonces, le giveaway, la bienvenue et /help portent
+  une image dessinée par le bot, au nom du serveur et à la couleur de l'encart.
+- Le trait : les encarts publics finissent par une fine ligne à leur couleur.
+- /config (« Images des encarts ») : bannières et trait (par défaut), le trait seul, ou aucune image.
+- L'émoji de Poulpi est redessiné d'après le nouveau logo (six bras enroulés).
+- /gif et /help renvoient aussi vers les outils du site pour monter son serveur.
+
+FICHIERS DE LA 4.1 (pour passer de la 4 à la 4.1)
+  nouveaux :  commands\annonce.js   commands\panel.js
+              utils\habillage.js    utils\mascotte.js
+  modifiés :  config.js   package.json
+              commands\ : aide, bienvenue, config, embed, fun, giveaway, partenariat,
+                          presentation, reglement, roles, signalement, sondage,
+                          suggestion, tickets, utilitaires
+              utils\ :    bienvenue, emojis, emojis-dessins, encarts, giveaway-etat, reglages
+  Le plus simple : renvoyer tout le dossier commands et tout le dossier utils.
+  Aucun fichier à supprimer.
+
+
+SES COMMANDES (28, plus deux menus au clic droit)
+-------------------------------------------------
+Serveur
+  /annonce          une annonce écrite dans un formulaire, publiée sous sa bannière ; un
+                    rôle à prévenir si on veut. Elle se modifie comme un encart.
+  /embed            un encart écrit dans un formulaire (titre, texte, couleur, image,
+                    boutons-liens), sous une bannière au nom du serveur (l'option
+                    « banniere » l'enlève). Clic droit dessus > Applications > Modifier
+                    l'embed.
+  /roles-menu       un panneau de 1 à 5 rôles : un clic prend le rôle, un second le rend.
+  /bienvenue        l'aperçu du message d'arrivée.
+  /rappel           un rappel qui revient tout seul dans ce salon, toutes les N heures
+                    (« heures »), avec un rôle prévenu si on veut (« role »). Sans rien
+                    écrire : la liste des rappels du serveur. « action » : enlever le
+                    rappel de ce salon, ou tous ceux du serveur.
+Communauté
+  /sondage          une question, 2 à 4 choix, on vote avec les réactions.
+  /giveaway         un prix, une durée, des gagnants ; on participe avec la réaction 🎉.
+                    Clic droit sur l'annonce > Applications > Terminer le giveaway.
+  /suggestion       un membre propose une idée : elle est publiée avec 👍 👎, un fil, et
+                    les boutons du staff (en cours, acceptée, refusée).
+  /emoji-ajouter    ajoute un émoji au serveur : un nom, une image.
+Modération
+  /clear            supprime des messages (1 à 100), ou seulement ceux d'un membre.
+  /timeout          exclut temporairement un membre (ou lève l'exclusion).
+  /kick             expulse un membre.
+  /ban              bannit un membre.
+                    Les quatre suivent les permissions de Discord, vérifient la hiérarchie
+                    des rôles, répondent en privé et laissent une ligne dans le salon des logs.
+Fun
+  /poulpi           une chose étonnante sur les pieuvres.
+  /8ball            la boule magique.
+  /pilepoil         pile ou face : on annonce son côté, et on voit si on tombe pile-poil.
+  /avatar           l'avatar d'un membre, en grand.
+  /banniere         la bannière de son profil.
+Utilitaires
+  /gif              le studio GIF (gifnelio.netlify.app/studio), avec un bouton pour
+                    l'ouvrir, et un autre vers les outils du site pour monter son serveur.
+  /help             la liste des commandes, le lien pour ajouter le bot, « Vie privée ».
+  /infos-serveur    la fiche du serveur : ses chiffres en colonnes, sa sécurité, son icône.
+Panneaux
+  /panel                UN panneau pour tout : tickets, signalement, partenariat, idées.
+  /ticket-panel         le panneau des tickets : un bouton par motif (l'option « motifs »
+                        les choisit), un salon privé et numéroté par demande, un seul par
+                        membre, supprimé à la fermeture.
+  /panel-signalement    un bouton « Signaler », un formulaire, l'équipe est prévenue.
+  /panel-partenariat    règlement à accepter, ticket privé, pub du serveur, validation.
+  /panel-reglement      le règlement du serveur, avec le bouton « J'accepte ».
+  /panel-presentation   « Présente-toi » : chaque membre publie sa fiche, avec son passeport.
+  /panel-piege          le salon piège anti-raid : qui y écrit est banni.
+Réglages
+  /config           tous les réglages, dans un seul encart et son menu (voir plus bas).
+
+Ce qui a été retiré par rapport à la version 3 : le tirage au sort, le morpion, le QR code,
+la fiche de couleur, la fiche d'un membre, la citation en image, le verrouillage de salon
+et le mode lent. Leurs fichiers sont dans la corbeille de Windows, et la version 3 entière
+est gardée dans C:\Users\matte_ls2r\NelioBot-sauvegardes\Poulpi-v3-avant-v4.zip.
+
+
+/config : CHAQUE SERVEUR RÈGLE POULPI (réservé aux administrateurs)
+-------------------------------------------------------------------
+Une seule commande : /config, sans rien écrire derrière. Elle envoie un encart (visible de
+toi seul) qui montre tous les réglages du serveur, et un menu déroulant. Ce que le menu
+propose :
+  Couleur des encarts    la couleur des encarts (#f0795a par exemple)
+  Pied des encarts       le texte en bas des encarts
+  Images des encarts     bannières et trait, le trait seulement, ou aucune image
+  Bienvenue              le salon, l'image, la couleur ; le message s'écrit dans un
+                         formulaire, avec les variables {user} {server} {count}
+  Suggestions            le salon où publier les idées
+  Tickets                le rôle de l'équipe, la catégorie où ouvrir les tickets, et la
+                         transcription (non par défaut)
+  Logs de modération     le salon des logs
+  Signalement            le salon de l'équipe, le rôle à prévenir ; le titre, le texte,
+                         la couleur du panneau et le texte du bouton dans un formulaire
+  Partenariats           le salon de publication, le rôle de l'équipe, la catégorie ; le
+                         règlement, la pub (texte + lien d'invitation + image) et le
+                         titre et la couleur du panneau dans des formulaires
+  Règlement du serveur   le règlement (formulaire), le rôle donné à qui l'accepte
+  Commandes              la liste des commandes : on coche celles à désactiver ici
+Sous l'encart, le bouton « Tout remettre par défaut » efface tous les réglages (il
+redemande avant).
+
+Choisir un réglage ouvre sa FICHE à la place de l'encart : ce qui est réglé, ce qui ne
+l'est pas, et de quoi le changer sur place :
+  - un menu pour un salon, un rôle, une catégorie ou un choix (vider le menu efface) ;
+  - des boutons : « Écrire… » (ouvre le formulaire, déjà rempli), « Désactiver »,
+    « Remettre par défaut », et « Tous les réglages » pour revenir à l'encart.
+Pour retirer une image ou une couleur : vider le champ du formulaire, ou écrire « aucune ».
+Rien n'est obligatoire : sans réglage, chaque commande prend sa valeur par défaut (la
+couleur de Poulpi, le salon où l'on se trouve, la catégorie du panneau…).
+
+
+LE SERVEUR DE SUPPORT (l'ancien serveur BASE)
+---------------------------------------------
+Son identifiant est écrit dans config.js (support.serveur). Poulpi y est déjà.
+
+Pour le construire, dans l'ordre :
+  1. Envoie les fichiers de la 4.3 sur l'hébergeur et redémarre le bot. La console doit
+     dire « 1 commande(s) déclarée(s) sur le serveur de support ».
+  2. Sur le serveur : Paramètres du serveur > Rôles > le rôle de Poulpi > coche
+     « Administrateur ». Discord ne laisse un bot écrire, dans les permissions d'un salon,
+     que celles qu'il a lui-même : il lui faut donc tout, le temps d'installer.
+  3. Dans n'importe quel salon : /installer-support. Poulpi montre, à toi seul, ce qu'il va
+     faire. Clique « Construire le serveur ». Compte une à deux minutes.
+  4. Lis son compte rendu : ce qui est fait, ce qu'il te reste à faire, ce que Discord a
+     refusé (un salon du « Guide du serveur » ne se laisse pas toujours déplacer).
+  5. Tu peux alors retirer « Administrateur » à Poulpi : il garde ce qu'il lui faut dans
+     ses salons.
+
+Ce qu'il crée (utils\support.js) :
+  - cinq rôles : « Équipe Poulpi » (à part, avec gérer les messages, exclure, gérer les
+    fils), « Membre » (donné par le bouton du règlement), et trois rôles de notification
+    (Annonces, Mises à jour, Testeurs) ;
+  - sept catégories et dix-neuf salons : le compteur de serveurs ; bienvenue, règlement,
+    annonces, mises-à-jour, questions-fréquentes, notifications ; support et idées ;
+    discussion, vos-serveurs, commandes, giveaways, un vocal ; partenariats et
+    nos-partenaires ; l'équipe (équipe, signalements, logs) ; la catégorie des tickets ;
+  - les permissions : tout le monde lit les salons d'information, il faut avoir accepté le
+    règlement pour écrire dans les salons de discussion, les coulisses sont à l'équipe.
+Ce qu'il règle (comme tu le ferais avec /config) : le salon de bienvenue et son message, le
+salon des idées, le rôle et la catégorie des tickets, le salon des logs, le salon et le rôle
+des signalements, les partenariats (salon, rôle, catégorie, un règlement et une pub de
+départ), le règlement du serveur et le rôle qu'il donne. Un texte que tu as déjà écrit
+n'est pas remplacé.
+Ce qu'il pose : le règlement, les notifications, les questions fréquentes, le panneau du
+support (une question, un bug, une idée, signaler un membre), le panneau des partenariats,
+un premier message dans annonces et dans mises-à-jour.
+
+Les salons d'avant : avec l'option « anciens », ils sont rangés dans une catégorie
+« Archives » cachée des membres (par défaut), ou laissés où ils sont. Leurs messages sont
+gardés. Construire ne supprime rien : pour vider « Archives », c'est l'action « Faire le
+ménage » (plus bas). Une fois rangés, ils prennent les permissions de la catégorie : leurs anciennes
+permissions ne reviennent pas toutes seules si tu les ressors.
+
+La commande peut être relancée : un rôle ou un salon qui porte déjà le nom prévu est repris
+tel quel, un salon qui a déjà son panneau n'en reçoit pas un second. Si tu renommes un
+salon du plan, une relance le recréera.
+
+LE MÉNAGE (/installer-support, action « Faire le ménage »)
+  Avant : Poulpi doit avoir « Administrateur », et son rôle « Poulpi » doit être TOUT EN
+  HAUT de la liste (Paramètres du serveur > Rôles, fais-le glisser). Un bot ne peut ni
+  renommer ni supprimer un rôle placé au-dessus du sien : ceux-là, l'aperçu les cite à
+  part, et il n'y touche pas.
+  1. Relance d'abord /installer-support tout court : les salons qui n'avaient pas pu être
+     rangés la première fois (ceux du « Guide du serveur ») partent dans « Archives ».
+  2. /installer-support action : Faire le ménage. Lis l'aperçu, et ouvre menage.txt : tous
+     les noms y sont, un par ligne.
+  3. « Ranger les rôles » d'abord. Tu peux le relancer autant que tu veux.
+  4. Puis les suppressions, une par une. Chacune te redemande « Oui » ; « Annuler » revient
+     à l'aperçu sans rien faire. Après chaque geste, l'aperçu est refait.
+  Ce qu'il faut savoir :
+  - Un rôle supprimé est retiré à tous ceux qui l'avaient. Les anciens « Certifié »
+    devront accepter le nouveau règlement pour recevoir « Membre ».
+  - Un salon supprimé perd tous ses messages.
+  - Discord refuse de supprimer le salon des règles et le salon des nouveautés d'une
+    communauté : choisis-en d'autres dans Paramètres du serveur > Communauté, puis relance.
+  - Un bot retiré peut être réinvité, mais ses réglages pour ce serveur peuvent être perdus.
+  Pour changer les rôles gardés, leurs noms, leurs couleurs ou la liste des bots : les
+  tableaux GARDES et BOTS_A_RETIRER, en haut de utils\support.js.
+
+Ce qu'il te reste à faire à la main : le nom et l'icône du serveur, donner le rôle de
+l'équipe à ceux qui t'aident, écrire le lien d'invitation avec /config (« Partenariats »), et
+retirer du serveur les bots dont tu n'as plus besoin.
+Pour que /help et la fiche de Poulpi renvoient vers ce serveur : crée une invitation qui
+n'expire jamais, et écris-la dans config.js (liens.aide et la dernière ligne de
+profil.description), puis sur le portail des développeurs.
+
+Le compteur : un salon vocal fermé, « 🐙・12 serveurs », que Poulpi renomme quand le
+nombre change (Discord limite les renommages : pas plus d'un toutes les six minutes).
+Les questions fréquentes sont écrites dans commands\support.js (FAQ) : pour en ajouter
+une, une entrée de plus, puis supprime l'ancien panneau et relance /installer-support.
+
+
+LES SYSTÈMES
+------------
+Les rappels (/rappel)
+  Un message qui revient tout seul dans un salon. L'exemple type : rappeler le /bump de
+  Disboard, toutes les 2 heures.
+  1. Dans le salon voulu : /rappel, option « heures » (de 1 à 168 : 2 pour Disboard, 24
+     pour une fois par jour). Option « role », facultative : le rôle prévenu à chaque
+     passage (un rôle de notification, jamais @everyone).
+  2. Un formulaire s'ouvre : le texte du rappel (celui du /bump est proposé pour 2 heures).
+  3. Le premier rappel part N heures plus tard, sous une bannière « RAPPEL ». La
+     confirmation porte un bouton « Envoyer un rappel maintenant », pour voir ce que ça donne.
+  /rappel sans rien écrire : la liste des rappels du serveur.
+  POUR ENLEVER UN RAPPEL, au choix :
+  - /rappel, option « action » : « Enlever le rappel de ce salon » ;
+  - le bouton « Enlever ce rappel », sous la confirmation ;
+  - le menu « Enlever un rappel… », sous la liste ;
+  - pour tout enlever d'un coup : l'option « Enlever tous les rappels du serveur », ou le
+    bouton du même nom sous la liste. Le bot redemande avant d'effacer.
+  Un rappel enlevé ne revient plus, et son texte est effacé.
+  Un seul rappel par salon (relancer la commande le remplace), cinq au plus par serveur.
+  Si personne n'a écrit depuis le rappel précédent, il est remplacé au lieu de s'empiler.
+  LE /bump DE DISBOARD : dès que quelqu'un fait /bump dans le salon du rappel, le compte à
+  rebours repart de ce bump. Le rappel arrive N heures après, une seule fois, puis attend
+  le bump suivant (un bump, un rappel) : la liste de /rappel dit alors « après chaque
+  /bump ». Tant que personne n'a bumpé, le rappel revient à heure fixe. Poulpi ne lit pas
+  les messages : il voit seulement qu'un message du bot Disboard répond à une commande
+  « bump ». Disboard refuse un bump moins de deux heures après le précédent : une réponse
+  arrivée trop tôt est donc un refus, et ne relance rien. (Si le bot a l'accès « Message
+  Content Intent », il lit la réponse de Disboard et sait à coup sûr si le bump est passé.)
+  Un rôle non mentionnable n'est pas notifié : la confirmation le dit.
+  Les rappels sont des réglages du serveur, rangés dans la base avec les autres (le salon,
+  le rythme, le rôle, le texte, l'heure du prochain passage) : ils reprennent tout seuls
+  après un redémarrage, sans rattraper les passages manqués. /config (« Tout remettre par défaut ») les efface.
+  Sans base de données (MONGO_URI), la commande ne peut rien retenir, et le dit.
+
+Le panneau unique (/panel)
+  1. /panel, dans le salon voulu. Un menu s'affiche, pour l'admin seul : tout ce qui est
+     prêt sur le serveur y est coché. Ce qui ne l'est pas n'y figure pas, et la commande
+     dit quoi régler (le salon de l'équipe pour le signalement, le salon des idées pour
+     les suggestions, le règlement et la pub pour les partenariats).
+  2. L'admin décoche ce qu'il ne veut pas, puis clique « Poser le panneau ici ».
+  3. Le panneau : sa bannière, un texte qui présente chaque service, un bouton par service.
+  Chaque bouton est celui du panneau d'origine : un réglage changé avec /config vaut aussi
+  pour lui. Les panneaux séparés (/ticket-panel, /panel-signalement…) existent toujours.
+  Son texte se change par clic droit > Applications > Modifier l'embed.
+
+Les bannières et le trait (utils\habillage.js)
+  Chaque encart PUBLIC du bot porte une bannière : le nom du serveur, un grand mot, et
+  Poulpi qui tient l'objet du sujet (un ticket, un cadeau, une ampoule…) au fond de l'eau.
+  Un encart Discord n'a pas de place pour une image en tête : la bannière est donc un
+  PREMIER encart, sans texte, collé à celui du texte. Le trait est l'image du bas de
+  l'encart. Les deux sont dessinés par le bot (aucun fichier d'image à déposer), à la
+  couleur de l'encart.
+  - Les réponses privées (les confirmations, /config) et les lignes du salon des logs
+    n'ont pas d'image : elles restent légères.
+  - La bannière d'un ticket porte son numéro et son motif, celle d'un profil le nom du
+    membre : ces mots-là ne sont écrits que sur l'image. Le message d'ouverture d'un
+    ticket est donc protégé : « Modifier l'embed » le refuse.
+  - Il faut au bot « Joindre des fichiers » dans le salon. Sans elle, l'encart part sans
+    image, et la commande le dit à l'admin.
+  - Un encart qui a déjà son image (une annonce illustrée, la bienvenue avec l'image du
+    serveur) la garde : il n'a pas de trait.
+  - Quand le bot modifie un de ses messages (un giveaway qui se termine, une idée
+    acceptée, « Modifier l'embed »), il redessine les images et les rejoint.
+  - Le nom d'un serveur écrit dans un autre alphabet que le latin ne figure pas sur la
+    bannière : la police du bot ne saurait pas l'écrire.
+  Pour voir les images sans lancer le bot : bash apercu.sh (voir tout en bas).
+
+Signalement (facultatif : il n'existe que si le serveur a choisi le salon de son équipe)
+  1. /config (« Signalement »), puis /panel-signalement dans le salon voulu.
+  2. Un membre clique « Signaler » : formulaire (membre concerné, raison, preuves).
+  3. Le signalement arrive dans le salon de l'équipe, numéroté et sous sa bannière, avec
+     « Traité » et « Ignorer ». Le membre reçoit le même numéro, en privé.
+  Rien n'est gardé : le signalement est un message du salon de l'équipe, c'est tout.
+
+Partenariat
+  1. /config (« Partenariats ») : écrire le règlement et la pub (boutons de la fiche).
+  2. /panel-partenariat : le panneau et son bouton « Faire un partenariat ».
+  3. Le membre clique : le règlement s'affiche pour lui seul, « J'accepte » ou « Je refuse ».
+  4. S'il accepte, un ticket privé et numéroté s'ouvre (un seul par membre), sous la
+     bannière des partenariats : Poulpi et son copain vert. Poulpi y poste aussitôt la
+     pub du serveur, puis demande au partenaire la sienne (bouton « Envoyer ma pub »).
+  5. L'équipe a trois boutons : « Partenariat validé » (la pub du partenaire est publiée
+     dans le salon de publication, puis un remerciement), « Refusé », « Fermer » (le
+     ticket est supprimé).
+  L'ouverture, la validation et la fermeture laissent chacune une ligne dans les logs.
+  Sans règlement ou sans pub, Poulpi ne plante pas : il dit à l'admin quoi écrire.
+  Pourquoi un bouton « Envoyer ma pub » ? Poulpi ne lit pas les messages du ticket : il ne
+  peut publier que ce qui lui est donné dans un formulaire.
+
+Tickets
+  /config (« Tickets ») (facultatif), puis /ticket-panel. L'option « motifs » choisit les
+  boutons du panneau : aide et lot gagné (sans rien choisir), avec ou sans candidature,
+  l'aide seule, ou question et bug (pour le support d'un bot ou d'un projet).
+  1. Le membre clique sur un motif : son formulaire s'ouvre (une ou deux questions).
+  2. Un salon privé s'ouvre : seuls le membre, l'équipe et le bot le voient. Il porte un
+     numéro (« 🛠️・4821・pseudo »), et son premier message la bannière du ticket : Poulpi
+     tient le ticket numéroté, le grand mot est le motif.
+  3. Le membre clique « C'est réglé », l'équipe clique « Fermer le ticket » : le salon
+     est supprimé.
+  Dans le salon des logs (/config, « Logs de modération ») : une ligne à l'ouverture (le numéro, le motif,
+  qui, quel salon) et une à la fermeture (qui a fermé, combien de temps le ticket est
+  resté ouvert). Par défaut, jamais ce qui s'y est dit.
+  La transcription (au choix du serveur) : /config (« Tickets »), réglage « transcription »,
+  « Oui ». À la fermeture, Poulpi relit le ticket et joint à la ligne des logs un fichier
+  .txt : l'en-tête (numéro, motif, qui a ouvert, qui a fermé, durée, participants), puis
+  chaque message avec son heure et son auteur. Les fichiers joints au ticket ne sont pas
+  gardés : seul leur nom est noté. Le panneau posé ensuite et chaque ticket préviennent le
+  membre (« une transcription est remise à l'équipe »). Les tickets de partenariat suivent
+  le même réglage. Il faut un salon des logs, et « Joindre des fichiers » dans ce salon.
+  POUR QUE ÇA MARCHE, TOI, LE PROPRIÉTAIRE DU BOT : Discord ne donne le texte des messages
+  qu'aux bots qui ont l'accès « Message Content Intent ». Sur le portail des développeurs
+  (discord.com/developers/applications), ouvre Poulpi, onglet « Bot », allume « Message
+  Content Intent », enregistre, puis redémarre le bot. Sans lui, les messages arrivent
+  vides : la ligne des logs dit « Transcription indisponible », et le ticket se ferme
+  comme avant. Au-delà de 100 serveurs, Discord demande de justifier cet accès.
+  Poulpi ne lit toujours aucun autre message : il relit un ticket, lui seul, au moment
+  où il se ferme, et seulement si le serveur l'a demandé.
+  Rien dans la base : le bot retrouve le ticket d'un membre, son motif et son numéro dans
+  le SUJET du salon. Le numéro n'est pas un compteur : ce sont quatre chiffres tirés de
+  l'identifiant du clic. Rien n'est compté ni gardé.
+  Le bouton « Ticket » de /panel, et celui des panneaux posés avant la 4.2, font d'abord
+  choisir le motif, en privé.
+  Les motifs sont dans utils\ticket-motifs.js : en ajouter un, c'est une entrée de plus.
+
+Bienvenue
+  /config (« Bienvenue ») : choisis le salon dans le menu, puis le bouton « Écrire le
+  message ». /bienvenue montre l'aperçu.
+  Il faut l'accès « Server Members Intent » (voir plus bas). Sans lui, le bot démarre
+  quand même, sans la bienvenue, et le dit dans la console.
+
+Les autres : /panel-reglement (avec /config, « Règlement du serveur »), /panel-presentation et
+/panel-piege (les alertes du piège vont dans le salon de /config (« Logs de modération »)).
+
+Tout panneau déjà posé garde son texte. Pour le changer : clic droit dessus >
+Applications > Modifier l'embed (ses boutons restent), ou le reposer.
+
+
+CE QUI EST GARDÉ, ET OÙ
+-----------------------
+- Dans MongoDB, un document par serveur : couleur, pied, choix des images, salons, rôles,
+  catégories, textes écrits par les admins (message de bienvenue, règlement, pub), commandes
+  désactivées. Et, le temps d'un giveaway, l'adresse de son annonce (salon, message,
+  heure de fin), pour qu'il se termine même si le bot a redémarré entre-temps.
+- /config (« Tout remettre par défaut ») efface tout. Quand le bot quitte un serveur, son document est effacé.
+- Aucun membre n'y figure : un essai automatique le vérifie (voir tout en bas).
+- À faire de ton côté : la description du bot sur le portail Discord et les pages
+  « conditions » et « confidentialité » du site disent encore qu'il ne garde rien du
+  tout. Elles sont à mettre à jour : il garde les réglages des serveurs.
+
+
+INSTALLER SUR WINDOWS (PowerShell), pour essayer le bot chez soi
+----------------------------------------------------------------
+1. Installer Node.js (une seule fois), puis fermer et rouvrir PowerShell :
+     winget install OpenJS.NodeJS.LTS
+2. Aller dans le dossier du bot :
+     cd "$HOME\OneDrive\Documents\Bot public"
+3. Installer ce dont il a besoin :
+     npm install
+   (Si PowerShell refuse « npm » à cause de sa politique d'exécution : écrire npm.cmd
+   à la place de npm, ici et plus bas.)
+4. Créer le fichier .env à partir du modèle, puis le remplir :
+     Copy-Item .env.example .env
+     notepad .env
+   DISCORD_TOKEN : le jeton du bot.   CLIENT_ID : l'identifiant de l'application.
+   MONGO_URI : l'adresse de la base (voir « LA BASE DE DONNÉES »).   GUILD_ID : vide.
+5. Démarrer :
+     npm start
+   Arrêter : Ctrl + C. Ne laisse pas tourner le bot chez toi ET sur l'hébergeur en même
+   temps avec le même jeton : il répondrait deux fois.
+6. (Facultatif) Déclarer les commandes sans démarrer le bot : npm run deploy
+   Avec un identifiant de serveur dans GUILD_ID, elles n'apparaissent que sur ce serveur
+   de test ; « npm run deploy -- --vider » les en retire ensuite.
+
+ATTENTION AUX SECRETS. Le fichier que le bot lit s'appelle .env, sans rien après. Le
+modèle .env.example, lui, part sur GitHub : il ne doit contenir AUCUN vrai secret.
+Le 10 octobre 2026, il en contenait (un vrai jeton, et l'adresse de la base avec son mot
+de passe) : c'est le seul essai de verif.sh qui échoue, « .env.example : les quatre
+réglages, sans vrai secret ». Pour réparer : renomme .env.example en .env (c'est alors
+lui que le bot lira), puis remets un modèle vide à sa place. Rien ne doit être envoyé sur
+GitHub tant que ce n'est pas fait. L'ancien fichier .env.exemple contient aussi ton
+jeton : supprime-le. Aucun fichier .env ne doit partir sur GitHub (le .gitignore les
+écarte tous, sauf le modèle).
+
+
+SUR LE PORTAIL DISCORD (https://discord.com/developers/applications > Poulpi)
+----------------------------------------------------------------------------
+- Bot > Privileged Gateway Intents : allume « Server Members Intent » (pour la
+  bienvenue), puis « Save Changes ». Laisse les deux autres éteints.
+- Bot > Reset Token : le jeton a été montré dans une conversation, il vaut mieux le
+  changer. Le nouveau va seulement dans DISCORD_TOKEN, sur l'hébergeur.
+- General Information > Application ID : c'est CLIENT_ID.
+- Installation > Guild Install : ajoute aux permissions « Kick Members », « Moderate
+  Members », « Manage Channels », « Create Expressions », « Manage Expressions »
+  (et, si elles n'y sont pas, « Manage Roles », « Manage Messages », « Ban Members »,
+  « Create Public Threads », « Manage Threads »). Le bouton de /help les demande déjà.
+- General Information > Description : remplace « il ne garde aucune donnée » par
+  « Il ne garde aucune donnée sur les membres : seulement les réglages de ton serveur. »
+
+
+LA BASE DE DONNÉES (MongoDB Atlas, gratuit)
+-------------------------------------------
+1. https://www.mongodb.com/atlas : crée un compte, puis un « cluster » gratuit (M0).
+2. Database Access > Add New Database User : un nom et un mot de passe (sans caractère
+   spécial, c'est plus simple), rôle « Read and write to any database ».
+3. Network Access > Add IP Address > « Allow access from anywhere » : Render n'a pas
+   d'adresse fixe.
+4. Database > Connect > Drivers : copie l'adresse, remplace <password> par le mot de
+   passe, et ajoute le nom de la base (poulpi) juste avant le point d'interrogation :
+     mongodb+srv://nom:motdepasse@cluster0.xxxxx.mongodb.net/poulpi?retryWrites=true&w=majority
+   C'est MONGO_URI.
+Tu as déjà une base Atlas pour PalamaBot : tu peux reprendre son adresse en changeant
+seulement le nom de la base (ce qui suit le dernier « / ») en poulpi.
+
+
+METTRE EN LIGNE SUR RENDER
+--------------------------
+1. Le code doit être sur GitHub (ton dépôt privé Zeskovx/poulpi) : index.js,
+   deploy-commands.js, config.js, package.json, .env.example, .gitignore, README.md, et
+   les dossiers commands et utils. Dans commands, supprime sur GitHub les anciens
+   fichiers : citation.js, couleur.js, infos.js, jeux.js, outils.js, qr.js, tirage.js,
+   trap.js. Supprime aussi l'ancien .env.exemple.
+2. https://render.com : connecte-toi avec GitHub, puis New > Web Service, et choisis le
+   dépôt poulpi (autorise Render à le voir).
+3. Réglages : Language : Node.   Region : Frankfurt.   Branch : main.
+     Build Command : npm install
+     Start Command : node index.js
+     Instance Type : Free
+4. Environment : ajoute DISCORD_TOKEN, CLIENT_ID et MONGO_URI (pas de GUILD_ID).
+5. « Create Web Service ». Dans les Logs, tu dois lire :
+     ✅ Connecté à MongoDB
+     🌐 Port 10000 ouvert
+     ✅ Poulpi#1234 en ligne dans N serveur(s)
+     📮 30 commandes déclarées à Discord
+     🎨 Émojis : 39/39 en ligne
+6. Le garder éveillé : l'offre gratuite de Render endort un service qui ne reçoit aucune
+   visite pendant quinze minutes. Sur https://uptimerobot.com (gratuit) : New Monitor >
+   HTTP(s) > l'adresse de ton service (https://poulpi-xxxx.onrender.com) > toutes les
+   5 minutes. La page répond « Poulpi en ligne ».
+7. ARRÊTE l'ancien hébergeur une fois Render en route : deux bots avec le même jeton
+   répondent deux fois.
+Ensuite, chaque modification envoyée sur GitHub redémarre le bot toute seule, et les
+commandes ajoutées ou retirées suivent toutes seules.
+
+Tu peux aussi rester sur ton hébergeur actuel : envoie index.js, deploy-commands.js,
+config.js, package.json et les dossiers commands et utils (en supprimant les huit anciens
+fichiers de commands), puis ajoute MONGO_URI dans son fichier .env. L'ancien nom TOKEN
+est toujours accepté à la place de DISCORD_TOKEN.
 
 
 CE QU'IL FAUT SAVOIR
 --------------------
-- Giveaways : la minuterie vit en mémoire. Si le bot redémarre avant la fin, le
-  giveaway ne se termine plus tout seul : clic droit sur l'annonce > Applications >
-  Terminer le giveaway. Le même clic droit sur un giveaway fini tire un nouveau gagnant.
-- Rôles : le rôle du bot doit être placé AU-DESSUS des rôles qu'il distribue. Un panneau
-  refuse les rôles qui donnent des pouvoirs (administration, modération) : c'est voulu,
-  pour qu'un panneau ne donne jamais ces pouvoirs à tout le monde.
-- Partenariats : la pub est publiée telle quelle, mais elle ne notifie personne (un
-  @everyone collé dedans reste du texte). Seul le remerciement prévient le rôle choisi.
-- /lock et /unlock touchent à la permission « Envoyer des messages » de @everyone dans
-  le salon : le bot doit avoir « Gérer les permissions » (Gérer les rôles) dans ce salon.
+- Rôles : le rôle du bot doit être placé AU-DESSUS des rôles qu'il donne, et des membres
+  qu'il doit exclure, expulser ou bannir. Un panneau refuse les rôles qui donnent des
+  pouvoirs (administration, modération).
+- Tickets : il faut au bot « Gérer les salons ». Une catégorie contient 50 salons au plus.
+- Un rôle d'équipe que le bot ne peut pas mentionner voit les tickets, mais n'est pas
+  notifié : coche « Autoriser tout le monde à @mentionner ce rôle » sur ce rôle.
 - /clear ne supprime pas les messages de plus de 14 jours : c'est une limite de Discord.
-- Images : la police Outfit voyage dans utils\polices-outfit.js. Les émojis standards
-  sont retirés des citations et des passeports (la police ne les connaît pas).
-- Mémoire : le bot ne garde aucun message et très peu de membres en mémoire, pour tenir
-  sur un petit hébergeur même dans beaucoup de serveurs.
-- Ce qu'un bot sans base de données ne peut pas faire : niveaux et XP, économie,
-  anniversaires, avertissements, compteurs. Ces systèmes ont besoin de se souvenir.
-- Le bot est vérifié par Discord (4 octobre 2026). Ses pages « conditions » et
-  « confidentialité » sont sur le site : gifnelio.netlify.app/poulpi-conditions et
-  gifnelio.netlify.app/poulpi-confidentialite.
+- /config (« Commandes ») désactive une commande (Poulpi refuse poliment), mais elle reste
+  visible dans la liste de Discord. Pour la cacher : Paramètres du serveur >
+  Intégrations > Poulpi.
+- Si la base ne répond pas, le bot continue avec les réglages par défaut, et /config dit
+  qu'il ne peut rien retenir pour l'instant.
+- Les anciens panneaux (rôles, règlement, tickets en fils, boîte à idées, piège) posés
+  par les versions précédentes marchent toujours.
+- Ses émojis : 41 dessins faits par le code (utils\emojis-dessins.js et
+  utils\emojis-dessins-suite.js), mis en ligne tout seuls au démarrage. Poulpi lui-même
+  est dans utils\mascotte.js : le logo, tracé par le code, qui sert d'émoji et figure sur
+  les bannières, seul ou avec son copain vert (les partenariats). Redessiner un émoji :
+  changer son dessin, puis lui donner une version dans VERSIONS (utils\emojis.js) ; le
+  bot remplace l'ancien au démarrage suivant.
+- Ajouter une commande : un fichier de plus dans commands (regarde commands\fun.js, le
+  plus simple). Elle est chargée, déclarée à Discord et rangée dans l'aide toute seule.
+  Ajouter un réglage : une entrée dans SECTIONS (commands\config.js) et sa valeur par
+  défaut dans utils\reglages.js.
 - Rien n'a pu être lancé avec Node sur ce PC : le code est vérifié dans Chrome contre un
-  faux Discord (voir plus bas). Le premier démarrage sur l'hébergeur est le vrai essai.
+  faux Discord et une fausse base (voir ci-dessous). Le premier démarrage sur
+  l'hébergeur est le vrai essai : regarde la console, et envoie-la-moi au moindre doute.
 
 
 VÉRIFIER LE CODE APRÈS UNE MODIFICATION (sans Node)
@@ -266,6 +634,14 @@ VÉRIFIER LE CODE APRÈS UNE MODIFICATION (sans Node)
      powershell -ExecutionPolicy Bypass -File "..\..\Site gifnelio - outils\serveur-local.ps1" -Racine ".." -Essais "essais" -Port 8651
 2. Dans Git Bash, depuis le dossier « outils » :
      bash verif.sh
-   La dernière ligne doit dire « 0 echec(s) » (404 essais).
-3. Pour voir les images que le bot fabrique : http://localhost:8651/__apercu.html
-   (le passeport seul : http://localhost:8651/__apercu.html?vues=passeport,passeportSans)
+   La dernière ligne doit dire « 0 echec(s) ».
+Les essais démarrent le bot contre un faux discord.js et un faux mongoose, jouent chaque
+commande et chaque système sur un faux serveur, et finissent par vérifier LA RÈGLE : la
+base ne contient l'identifiant d'aucun membre.
+
+Voir les images que le bot dessine (le même serveur local doit tourner) :
+     bash apercu.sh "C:/chemin/bannieres.png"                    toutes les bannières
+     bash apercu.sh "C:/chemin/encarts.png" "vues=encarts" 1700  des encarts habillés
+     bash apercu.sh "C:/chemin/tickets.png" "vues=tickets" 1600 620   un ticket, un partenariat
+     bash apercu.sh "C:/chemin/numeros.png" "vues=numeros" 500   des bannières numérotées
+     bash planche.sh "C:/chemin/emojis.png"                      la planche des émojis

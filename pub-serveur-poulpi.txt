@@ -1,0 +1,22 @@
+## 🛟 Poulpi : le bot, et son serveur
+**La boîte à outils gratuite de ton serveur Discord, et l'équipe qui t'aide à l'installer.**
+
+**Ce que fait Poulpi**
+> 🎫 Des tickets à motifs, numérotés
+> 🧩 Un seul panneau pour les tickets, les signalements, les partenariats et les idées
+> 🖼️ Des bannières dessinées, au nom et à la couleur de ton serveur
+> 🎁 Giveaways, sondages, rôles à boutons, règlement, bienvenue
+> 🛡️ La modération, et un salon piège contre les raids
+
+**Sur son serveur**
+> 💬 De l'aide pour l'installer et le régler, par ticket
+> 🚀 Les nouveautés avant tout le monde
+> 💡 Tes idées, publiées et soumises au vote
+
+Il ne garde aucune donnée sur les membres : seulement les réglages de ton serveur.
+
+**Rejoins le serveur**
+https://discord.gg/4eus6KvkdN
+**Ajoute le bot**
+https://discord.com/oauth2/authorize?client_id=1556045348403806299
+https://gifnelio.netlify.app/poulpi-banniere.png

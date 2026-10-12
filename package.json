@@ -1,20 +1,21 @@
 {
-  "name": "bot-public",
-  "version": "1.0.0",
-  "description": "Bot Discord public : présentations avec passeport, tickets, boîte à idées, rôles à boutons, embeds, partenariats, sondages, tirages, salon piège. Ne garde aucune donnée.",
+  "name": "poulpi",
+  "version": "4.5.0",
+  "description": "Poulpi, bot Discord public : chaque serveur le règle à son goût avec /config (bienvenue, tickets, signalements, partenariats, modération, giveaways). Ne garde aucune donnée de membre : seulement les réglages des serveurs.",
   "main": "index.js",
   "type": "commonjs",
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "deploy": "node deploy-commands.js"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20"
   },
   "dependencies": {
     "@napi-rs/canvas": "^0.1.79",
     "discord.js": "^14.16.3",
     "dotenv": "^16.4.5",
-    "qrcode": "^1.5.4"
+    "mongoose": "^9.7.3"
   },
   "overrides": {
     "undici": "^6.28.1"

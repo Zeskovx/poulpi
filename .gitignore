@@ -1,7 +1,10 @@
-# Le jeton du bot : il ne quitte jamais l'hébergeur
+# Le jeton du bot et l'adresse de la base : ils ne quittent jamais l'hébergeur.
+# Tout fichier « .env… » est ignoré, sauf le modèle .env.example (qui ne contient aucun secret).
 .env
+.env.*
+!.env.example
 
-# Installé par npm sur l'hébergeur
+# Installé par npm
 node_modules/
 package-lock.json
 

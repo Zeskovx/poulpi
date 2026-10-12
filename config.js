@@ -3,7 +3,11 @@
 //
 //  Changer le nom du bot, ses couleurs ou ses liens se fait ICI : tout
 //  le reste du code vient lire ce fichier. Aucun secret ici : le jeton du
-//  bot vit dans le fichier .env, sur l'hébergeur.
+//  bot et l'adresse de la base de données vivent dans le fichier .env.
+//
+//  Ce fichier donne les valeurs PAR DÉFAUT. Chaque serveur change ensuite
+//  sa couleur, son pied d'encart et ses systèmes avec /config : ces
+//  réglages-là sont rangés par serveur (utils/reglages.js).
 // ─────────────────────────────────────────────────────────────
 
 module.exports = {
@@ -11,22 +15,37 @@ module.exports = {
   nom: 'Poulpi',
 
   // Une phrase pour dire ce qu'il fait
-  devise: 'La boîte à outils de ton serveur. Gratuit, et il ne garde aucune donnée.',
+  devise: 'La boîte à outils de ton serveur. Gratuit, et réglable à ton goût avec /config.',
+
+  // Sa version : la même que dans package.json
+  version: '4.5',
+
+  // Le serveur de support de Poulpi. La commande /installer-support n'est déclarée que
+  // là-bas (commands/support.js), et le compteur de serveurs y vit (utils/support.js).
+  support: {
+    serveur: '1473101090848243827',
+    // Le bot (son identifiant d'application) et l'invitation permanente du serveur : pour la pub du serveur
+    bot: '1556045348403806299',
+    invitation: 'https://discord.gg/4eus6KvkdN',
+    // La bannière en bas de la pub : une image en ligne (un fichier du site de Nélio). Vide : pas de bannière.
+    banniere: 'https://gifnelio.netlify.app/poulpi-banniere.png',
+  },
 
   // La fiche publique du bot (son profil sur Discord). Le bot la remplit lui-même au
   // démarrage si elle est vide ; ce qui est déjà écrit sur le portail n'est pas remplacé.
   profil: {
     // Ce à quoi sert le bot, sans la liste de ses commandes, et le serveur où demander de l'aide
     description:
-      "Poulpi, la boîte à outils de ton serveur Discord. Il t'aide à l'animer, à l'organiser et à le protéger, en quelques commandes simples.\n" +
-      'Gratuit, et il ne garde aucune donnée.\n' +
-      "Tape /help pour découvrir ce qu'il sait faire.\n" +
-      'Support : https://discord.gg/a47t9Cm9ze',
-    tags: ['utilitaire', 'rôles', 'sondages', 'giveaways', 'anti-raid'], // cinq au plus
+      'Poulpi, la boîte à outils de ton serveur Discord : un seul panneau pour les tickets, les signalements, les partenariats et les idées, ' +
+      'des annonces avec leur bannière, des giveaways, la modération et un salon piège anti-raid.\n' +
+      'Gratuit. Il ne garde aucune donnée sur les membres : seulement les réglages de ton serveur.\n' +
+      'Tape /help pour tout voir.\n' +
+      'Support : https://discord.gg/4eus6KvkdN',
+    tags: ['tickets', 'modération', 'annonces', 'giveaways', 'partenariats'], // cinq au plus
   },
 
   // Les couleurs des embeds (nombres) et des images (texte)
-  couleur: 0xf0795a, // corail : la couleur du bot
+  couleur: 0xf0795a, // corail : la couleur du bot, tant qu'un serveur n'a pas choisi la sienne
   couleurOk: 0x70af5c, // vert : c'est fait
   couleurErreur: 0xe0604a, // rouge doux : ça n'a pas marché
   palette: {
@@ -39,10 +58,11 @@ module.exports = {
     corail: '#f0795a',
   },
 
-  // Les liens montrés dans /help
+  // Les liens montrés dans /help et /gif
   liens: {
-    aide: 'https://discord.gg/a47t9Cm9ze', // le serveur où demander de l'aide
-    site: 'https://gifnelio.netlify.app/', // le studio GIF de Nélio
+    aide: 'https://discord.gg/4eus6KvkdN', // le serveur de Poulpi, où demander de l'aide (invitation permanente)
+    site: 'https://gifnelio.netlify.app/', // le site de Nélio : les outils gratuits pour monter son serveur
+    studio: 'https://gifnelio.netlify.app/studio', // son studio GIF
   },
 
   // Entre deux images demandées par la même personne (en millisecondes)
