@@ -1,6 +1,8 @@
 {
   "name": "poulpi",
   "version": "4.5.0",
+  "private": true,
+  "license": "UNLICENSED",
   "description": "Poulpi, bot Discord public : chaque serveur le règle à son goût avec /config (bienvenue, tickets, signalements, partenariats, modération, giveaways). Ne garde aucune donnée de membre : seulement les réglages des serveurs.",
   "main": "index.js",
   "type": "commonjs",
@@ -18,6 +20,9 @@
     "mongoose": "^9.7.3"
   },
   "overrides": {
+    "undici": "^6.28.1"
+  },
+  "resolutions": {
     "undici": "^6.28.1"
   }
 }
