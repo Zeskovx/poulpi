@@ -34,6 +34,14 @@ CE QUI EST NOUVEAU DANS LA 5.0
   le ticket numéroté dans un ticket ouvert…), le nom du serveur et le titre. Sur une
   couleur claire, tout passe à l'encre sombre : elles vont à tous les serveurs. La couleur
   par défaut est le bordeaux du logo. Les dessins sont dans utils\traits.js.
+- LES ÉMOJIS DU BOT, REDESSINÉS : 42 dessins au trait blanc sur une tuile bordeaux, comme
+  le logo. Les partenariats sont une pièce de puzzle, partout (émoji, bannières, rôles).
+- LE TABLEAU DE BORD /poulpi, PLUS COURT : ce qu'on peut faire, ce qui est prêt sur le
+  serveur, ce qui attend un réglage, et l'allure des encarts, en quelques lignes.
+- LES BANNIÈRES DU PROFIL : profil\fond-serveur-1920x1080.png (bannière et fond
+  d'invitation du serveur de support) et profil\banniere-bot-1360x480.png (bannière du
+  profil du bot, à mettre sur le portail des développeurs > Bot > Banner). Les refaire :
+  bash apercu.sh … "vues=fondServeur&nu=1" 1080 1920, ou "vues=banniereBot&nu=1" 480 1360.
 - LE SERVEUR DE SUPPORT REFAIT (voir plus bas) : une équipe par étages avec un rôle
   « Support en essai », des remerciements (Chasseur de bugs, Contributeur), deux
   notifications de plus (Statut, Giveaways), et neuf salons de plus : statut, liens
@@ -42,6 +50,9 @@ CE QUI EST NOUVEAU DANS LA 5.0
 
 FICHIERS À ENVOYER SUR L'HÉBERGEUR POUR PASSER À LA 5.0
 - Nouveaux : commands\poulpi.js, utils\traits.js.
+- À SUPPRIMER aussi (20/10) : utils\emojis-atelier.js, emojis-dessins.js,
+  emojis-dessins-suite.js, emojis-dessins-plus.js, mascotte.js, scenes.js (les anciens
+  dessins des émojis et des bannières).
 - Changés : index.js, config.js, package.json, et dans commands : config.js, panel.js,
   tickets.js, signalement.js, partenariat.js, reglement.js, presentation.js, piege.js,
   roles.js, bienvenue.js, annonce.js, embed.js, sondage.js, giveaway.js, rappel.js,
@@ -100,20 +111,25 @@ Pour le construire ou le compléter :
      supprimé, et les nouveaux salons se rangent à leur place.
 
 Ce qu'il crée (utils\support.js), comme sur les serveurs de support des grands bots :
-  L'équipe, par étages : 👑 Fondateur, 🛡️ Administration, 💻 Développement, 🛟 Modération,
-    🎫 Support, puis 🌱 Support en essai (les nouveaux, le temps de faire leurs preuves),
-    🤝 Responsable des partenariats. Toute l'équipe porte aussi 🐙 Équipe Poulpi : c'est
+  L'équipe, par étages : 💎 Fondateur, ⚡ Administration, 🛠️ Développement, 🚨 Modération,
+    🎧 Support, puis 🌱 Support en essai (les nouveaux, le temps de faire leurs preuves),
+    🧩 Responsable des partenariats. Toute l'équipe porte aussi 🐙 Équipe Poulpi : c'est
     lui qui ouvre les salons de l'équipe et les tickets.
   Les remerciements, donnés à la main : 🐞 Chasseur de bugs, 🏆 Contributeur.
-  Les notifications, que chacun prend dans #notifications : 📢 Annonces, 🆕 Mises à jour,
-    🟢 Statut, 🎁 Giveaways, et 🧪 Testeurs (qui ouvre la catégorie Bêta).
+  Les notifications, que chacun prend dans #notifications : 📣 Annonces, 🚀 Mises à jour,
+    📡 Statut, 🎁 Giveaways, et 🧪 Testeurs (qui ouvre la catégorie Bêta).
+  Les membres : 🫧 Membre (après le règlement). Couleurs (20/10) : le rose du logo pour
+    l'équipe, une teinte franche par étage, des tons clairs pour les remerciements.
+  Un rôle ou un salon qui porte encore un nom d'avant (✅ Membre, 🤝・partenariats…) est
+    repris et renommé à la relance de /installer-support ; « Faire le ménage » > « Ranger
+    les rôles » renomme et recolore aussi les rôles gardés.
   Huit catégories :
     📊 Poulpi en chiffres   le compteur de serveurs
     🐙 Poulpi               bienvenue, règlement, annonces, mises à jour, statut,
                             questions fréquentes, liens utiles, notifications
     🛟 Support              support (les tickets), aide rapide, tutoriels, bugs connus, idées
     💬 Communauté           discussion, vos serveurs, commandes, giveaways, salon vocal
-    🤝 Partenaires          partenariats, nos partenaires
+    🧩 Partenaires          partenariats, nos partenaires
     🧪 Bêta                 nouveautés de la bêta, retours de la bêta (les testeurs seulement)
     🔒 Équipe               annonces de l'équipe, équipe, formation, signalements, logs
     🎫 Tickets              les tickets et les partenariats en cours
@@ -275,7 +291,7 @@ METTRE EN LIGNE SUR RENDER
      🌐 Port 10000 ouvert
      ✅ Poulpi#1234 en ligne dans N serveur(s)
      📮 3 commandes déclarées à Discord
-     🎨 Émojis : 53/53 en ligne
+     🎨 Émojis : 42/42 en ligne
 6. Le garder éveillé : l'offre gratuite de Render endort un service qui ne reçoit aucune
    visite pendant quinze minutes. Sur https://uptimerobot.com (gratuit) : New Monitor >
    HTTP(s) > l'adresse de ton service (https://poulpi-xxxx.onrender.com) > toutes les
@@ -305,12 +321,11 @@ CE QU'IL FAUT SAVOIR
   qu'il ne peut rien retenir pour l'instant.
 - Les anciens panneaux (rôles, règlement, tickets en fils, boîte à idées, piège) posés
   par les versions précédentes marchent toujours.
-- Ses émojis : 53 dessins faits par le code (utils\emojis-dessins.js et
-  utils\emojis-dessins-suite.js), mis en ligne tout seuls au démarrage. Poulpi lui-même
-  est dans utils\mascotte.js : le logo, tracé par le code, qui sert d'émoji et figure sur
-  les bannières, seul ou avec son copain vert (les partenariats). Redessiner un émoji :
-  changer son dessin, puis lui donner une version dans VERSIONS (utils\emojis.js) ; le
-  bot remplace l'ancien au démarrage suivant.
+- Ses émojis (20/10) : 42 dessins au trait blanc sur une tuile bordeaux, comme le logo
+  (utils\traits.js : EMOJIS et emoji()), mis en ligne tout seuls au démarrage. Les
+  partenariats sont une pièce de puzzle (plus de poignée de main ni d'anneaux).
+  Redessiner un émoji : changer son sujet dans utils\traits.js, puis lui donner une
+  version dans VERSIONS (utils\emojis.js) ; le bot remplace l'ancien au démarrage suivant.
 - Ajouter un panneau : une entrée dans PANNEAUX (commands\poulpi.js), et son cas dans
   poser() ; son fichier dans commands exporte « execute ». Ajouter un réglage : une entrée dans SECTIONS (commands\config.js) et sa valeur par
   défaut dans utils\reglages.js.

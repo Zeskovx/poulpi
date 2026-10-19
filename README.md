@@ -49,12 +49,16 @@ Sans réglage, chaque panneau prend sa valeur par défaut. Si la base de donnée
 
 Chaque bannière (`utils/habillage.js`) est dessinée dans le style du logo : la couleur de l'encart en aplat, deux grands ronds un ton à côté, et le sujet dessiné au trait blanc (`utils/traits.js` : un livre pour le règlement, une ampoule pour les idées, un ticket numéroté dans un ticket ouvert…). À gauche, le nom du serveur, le grand titre et une phrase. Sur une couleur claire, le trait et le texte passent à l'encre sombre : la bannière va à n'importe quel serveur, quel que soit son thème. Les encarts finissent par un trait à leur couleur. La bienvenue porte une **carte** à la place de la bannière (`utils/cartes.js`, 1200 × 380 : l'avatar du membre, son nom, son rang d'arrivée), sauf si le serveur a choisi sa propre image.
 
+## Les émojis (5.0)
+
+Chacun des 42 émojis du bot est le sujet dessiné au trait blanc sur une tuile bordeaux, comme le logo (`utils/traits.js` : `EMOJIS` et `emoji()`). Les partenariats sont une pièce de puzzle. Les bannières du profil (fond du serveur de support, bannière du bot) sont dans `profil/`.
+
 ## Le serveur de support
 
 Poulpi a un serveur à lui (`config.support.serveur`), qu'il construit lui-même : `/installer-support` n'est déclarée **que sur ce serveur** (`commands/support.js`, plan dans `utils/support.js`). Comme les serveurs de support des grands bots :
 
 - **Une équipe par étages** : Fondateur, Administration, Développement, Modération, Support, puis **Support en essai** pour les nouveaux, Responsable des partenariats ; toute l'équipe porte aussi « Équipe Poulpi », qui ouvre ses salons et les tickets.
-- **Des remerciements** : Chasseur de bugs, Contributeur. **Des notifications à la carte** : Annonces, Mises à jour, Statut, Giveaways, et Testeurs (qui ouvre la catégorie Bêta).
+- **Des remerciements** : Chasseur de bugs, Contributeur. **Des notifications à la carte** : Annonces, Mises à jour, Statut, Giveaways, et Testeurs (qui ouvre la catégorie Bêta). Un rôle ou un salon qui porte encore un nom d'avant est repris, puis renommé.
 - **Huit catégories, vingt-huit salons** : l'accueil (bienvenue, règlement, annonces, mises à jour, statut, questions fréquentes, liens utiles, notifications), le support (tickets, aide rapide, tutoriels, bugs connus, idées), la communauté, les partenaires, la bêta (nouveautés et retours, pour les testeurs), l'équipe (annonces de l'équipe, discussion, formation, signalements, logs), les tickets, et un compteur de serveurs.
 
 Elle règle Poulpi pour le serveur et pose ses panneaux. Construire ne supprime rien : les salons d'avant sont rangés dans une catégorie « Archives » cachée, ou laissés où ils sont, et un salon ou un rôle qui porte déjà le bon nom est repris. Elle peut être relancée : elle complète ce qui manque et range les salons dans l'ordre du plan. Ses autres actions : « Faire le ménage » (ranger les rôles, supprimer ce qui ne sert plus : réservé au propriétaire, chaque suppression redemande « Oui »), « Refaire les panneaux », « Sécuriser le serveur » (vérification, filtre des images, AutoMod, permissions de @everyone, salon piège). Le temps de l'installation, il faut au bot la permission « Administrateur ».

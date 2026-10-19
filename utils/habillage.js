@@ -60,7 +60,7 @@ const MOTIFS = {
   panneau: { titre: 'L’ÉQUIPE T’ÉCOUTE', phrase: 'Ticket, signalement, partenariat, idée', icone: 'poulpi', sujet: 'poulpi' },
   tickets: { titre: 'TICKETS', phrase: 'Un salon privé avec l’équipe', icone: 'ticket', sujet: 'ticket' },
   signalement: { titre: 'SIGNALEMENT', phrase: 'Entre toi et l’équipe', icone: 'alerte', sujet: 'bouclier' },
-  partenariat: { titre: 'PARTENARIATS', phrase: 'Nos serveurs, ensemble', icone: 'partenaire', sujet: 'anneaux' },
+  partenariat: { titre: 'PARTENARIATS', phrase: 'Nos serveurs, ensemble', icone: 'partenaire', sujet: 'puzzle' },
   reglement: { titre: 'RÈGLEMENT', phrase: 'À lire avant de se lancer', icone: 'reglement', sujet: 'livre' },
   presentations: { titre: 'PRÉSENTATIONS', phrase: 'Dis-nous qui tu es', icone: 'passeport', sujet: 'badge' },
   roles: { titre: 'RÔLES', phrase: 'Prends ceux qui te ressemblent', icone: 'roles', sujet: 'etiquettes' },
@@ -72,8 +72,8 @@ const MOTIFS = {
   idee: { titre: 'IDÉE', phrase: 'Pour ou contre ? Vote dessous', icone: 'idee', sujet: 'ampoule' },
   rapport: { titre: 'SIGNALEMENT', phrase: 'À traiter par l’équipe', icone: 'alerte', sujet: 'bouclier' },
   ticket: { titre: 'TICKET', phrase: 'Un salon privé avec l’équipe', icone: 'ticket', sujet: 'ticket' },
-  partenaire: { titre: 'PARTENARIAT', phrase: 'Ton ticket avec l’équipe', icone: 'partenaire', sujet: 'anneaux' },
-  merci: { titre: 'NOUVEAU PARTENAIRE', phrase: 'Passe lui rendre visite', icone: 'partenaire', sujet: 'anneaux' },
+  partenaire: { titre: 'PARTENARIAT', phrase: 'Ton ticket avec l’équipe', icone: 'partenaire', sujet: 'puzzle' },
+  merci: { titre: 'NOUVEAU PARTENAIRE', phrase: 'Passe lui rendre visite', icone: 'partenaire', sujet: 'puzzle' },
   entete: { titre: 'MESSAGE', phrase: '', icone: 'encart', titreServeur: true, sujet: 'megaphone' },
   faq: { titre: 'QUESTIONS FRÉQUENTES', phrase: 'La réponse est peut-être déjà là', icone: 'loupe', sujet: 'bulles' },
   // Les bannières des annonces
@@ -499,7 +499,7 @@ async function actualiser(interaction, charge, options = {}) {
 
 module.exports = {
   LARGEUR, HAUTEUR, HAUTEUR_TRAIT, NOM_TRAIT, MODES, MOTIFS,
-  mode, nomBanniere, nomAffichable, lisible, versHex, meler, clarte, banniere, trait,
+  mode, nomBanniere, nomAffichable, lisible, versHex, meler, clarte, luminance, CLAIRE, ENCRE_SOMBRE, banniere, trait,
   estLeTrait, motifDe, sansTrait, peutJoindre, manque, poser, reposer,
   envoyer, repondre, completer, modifier, actualiser,
 };

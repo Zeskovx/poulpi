@@ -78,7 +78,7 @@ function formulaire(identifiant, titreFenetre, valeurs = {}) {
   return new ModalBuilder().setCustomId(identifiant).setTitle(titreFenetre).addComponents(
     champ('titre', 'Titre', TextInputStyle.Short, 256, 'Le titre, en gras en haut'),
     champ('texte', 'Texte', TextInputStyle.Paragraph, 4000, 'Le texte de ton annonce'),
-    champ('couleur', 'Couleur de la barre (facultatif)', TextInputStyle.Short, 7, '#f0795a'),
+    champ('couleur', 'Couleur de la barre (facultatif)', TextInputStyle.Short, 7, '#5c1a26'),
     champ('image', "Lien d'une image (facultatif)", TextInputStyle.Short, 500, 'https://…'),
     champ('boutons', 'Boutons-liens : un par ligne (facultatif)', TextInputStyle.Paragraph, 1000, 'Notre site | https://exemple.fr'),
   );
@@ -116,7 +116,7 @@ function encart(lire, { ancien, reglages } = {}) {
   const couleur = lire('couleur').trim();
   const image = lire('image').trim();
   const teinte = /^#?([0-9a-f]{6})$/i.exec(couleur);
-  if (couleur && !teinte) return { erreur: 'La couleur s\'écrit avec un # et six caractères, par exemple `#f0795a`.' };
+  if (couleur && !teinte) return { erreur: 'La couleur s\'écrit avec un # et six caractères, par exemple `#5c1a26`.' };
   if (image && !LIEN.test(image)) return { erreur: "Le lien de l'image doit commencer par `https://`." };
   if (!titre && !texte && !image) return { erreur: 'Écris au moins un titre, un texte ou une image.' };
   const { boutons, erreur } = lireBoutons(lire('boutons'));

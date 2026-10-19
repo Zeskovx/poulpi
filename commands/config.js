@@ -99,7 +99,7 @@ function lireValeur(champ, ecrit) {
   if (!texte || (champ.sorte !== 'texte' && VIDER.test(texte))) return { valeur: null };
   if (champ.sorte === 'couleur') {
     const c = Couleurs.lire(texte);
-    if (!c) return { erreur: 'Je n\'ai pas compris cette couleur. Écris-la comme `#f0795a`.' };
+    if (!c) return { erreur: 'Je n\'ai pas compris cette couleur. Écris-la comme `#5c1a26`.' };
     return { valeur: (c.r << 16) | (c.g << 8) | c.b };
   }
   if (champ.sorte === 'image' || champ.sorte === 'lien') {
@@ -163,7 +163,7 @@ const SECTIONS = {
     icone: 'palette',
     description: '🎨・La couleur des encarts de Poulpi sur ce serveur',
     saisir: 'Changer la couleur',
-    options: [{ nom: 'hex', sorte: 'couleur', chemin: 'couleur', libelle: 'Couleur (par exemple #f0795a)', description: 'La couleur, par exemple #f0795a (vide : celle de Poulpi)' }],
+    options: [{ nom: 'hex', sorte: 'couleur', chemin: 'couleur', libelle: 'Couleur (par exemple #5c1a26)', description: 'La couleur, par exemple #5c1a26 (vide : celle de Poulpi)' }],
     lignes: (r) => [
       `**Couleur** ➜ ${r.couleur === null ? `celle de Poulpi, ${hexa(config.couleur)}` : hexa(r.couleur)}`,
       'C\'est la couleur de la barre de cet encart, et de tous ceux que je poste ici.',
@@ -485,22 +485,50 @@ async function enregistrer(interaction, changements) {
   return nouveaux;
 }
 
-/* ═══════════ L'encart de tous les réglages ═══════════ */
+/* ═══════════ Le tableau de bord ═══════════ */
+
+/** Les styles d'images, dits simplement */
+const IMAGES = { tout: 'bannières et trait', trait: 'le trait seulement', aucune: 'aucune image' };
+
+/**
+ * Les systèmes du serveur, et s'ils sont prêts. Un système qui n'est pas prêt n'est pas une
+ * erreur : il attend seulement son réglage (un salon, un rôle, un texte).
+ */
+const SYSTEMES = [
+  ['Bienvenue', (r) => Boolean(r.bienvenue.salon)],
+  ['Tickets', (r) => Boolean(r.tickets.role)],
+  ['Idées', (r) => Boolean(r.suggestions.salon)],
+  ['Signalement', (r) => Boolean(r.signalement.salon)],
+  ['Partenariats', (r) => !Partenariat.manques(r).length],
+  ['Règlement', (r) => Boolean(r.reglement.texte && r.reglement.role)],
+  ['Logs', (r) => Boolean(r.logs.salon)],
+];
+
+/**
+ * L'encart du tableau de bord : court, pour tenir sous ses deux menus. Ce qu'on peut y faire, ce
+ * qui est prêt sur ce serveur, et l'allure des encarts. Le détail de chaque réglage est dans sa fiche.
+ */
 function vueDEnsemble(reglages, guild) {
-  const embed = encart(reglages).setTitle(`${E('poulpi')} Poulpi sur ${court(guild.name, 60)}`);
-  const alerte = alerteBase();
-  embed.setDescription([
-    alerte,
-    `${E('punaise')} **Poser** : choisis un panneau dans le premier menu, il est posé dans ce salon.`,
-    `${E('reglage')} **Régler** : choisis un réglage dans le second menu, sa fiche s'ouvre ici et tout s'y change sur place.`,
-  ].filter(Boolean).join('\n'));
-  for (const section of Object.values(SECTIONS)) {
-    embed.addFields({ name: `${E(section.icone)} ${section.titre}`, value: section.lignes(reglages, guild).filter((ligne) => ligne.startsWith('**')).map((ligne) => `> ${ligne}`).join('\n').slice(0, 1024) });
-  }
-  // Les rappels se posent dans leur salon (« Poser ici… » > Rappel) : ils sont seulement comptés ici
+  const prets = SYSTEMES.filter(([, pret]) => pret(reglages)).map(([nom]) => nom);
+  const attendent = SYSTEMES.filter(([, pret]) => !pret(reglages)).map(([nom]) => nom);
   const rappels = (reglages.rappels || []).length;
-  if (rappels) embed.addFields({ name: `${E('cloche')} Rappels`, value: `> ${rappels} rappel${rappels > 1 ? 's' : ''} : « Poser ici… » > Voir les rappels, pour les changer ou les enlever` });
-  return embed;
+  const allure = [
+    `couleur ${reglages.couleur === null ? `${hexa(config.couleur)} (celle de Poulpi)` : hexa(reglages.couleur)}`,
+    IMAGES[Habillage.mode(reglages)],
+    reglages.footer ? `pied « ${court(reglages.footer, 40)} »` : '',
+  ].filter(Boolean).join(' · ');
+  return encart(reglages)
+    .setTitle(`${E('poulpi')} Poulpi sur ${court(guild.name, 60)}`)
+    .setDescription([
+      alerteBase(),
+      `${E('punaise')} **Poser ici…** choisis un panneau : je le pose dans ce salon.`,
+      `${E('reglage')} **Régler…** choisis un réglage : il se change ici même, pour toi seul.`,
+      '',
+      prets.length ? `${E('ok')} **Prêts** : ${prets.join(', ')}` : `${E('ok')} **Prêts** : aucun pour l'instant, tout part de « Régler… »`,
+      attendent.length ? `${E('crayon')} **À régler si tu en veux** : ${attendent.join(', ')}` : '',
+      rappels ? `${E('cloche')} **Rappels** : ${rappels} en cours (« Poser ici… » > Voir les rappels)` : '',
+      `${E('palette')} **Encarts** : ${allure}`,
+    ].filter((ligne, n) => ligne || n === 3).join('\n'));
 }
 
 /**

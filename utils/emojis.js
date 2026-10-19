@@ -9,22 +9,21 @@
 //  Le même texte sert partout : dans un message, comme émoji d'un bouton,
 //  et comme réaction.
 //
-//  Redessiner un émoji : changer son dessin (utils/emojis-dessins.js ou
-//  utils/emojis-dessins-suite.js) et lui donner une version à lui dans
-//  VERSIONS. Au démarrage suivant, le bot envoie le nouveau et retire
-//  l'ancien.
+//  Depuis la 5.0, chaque émoji est le sujet au trait blanc sur une tuile
+//  bordeaux, comme le logo (utils/traits.js : EMOJIS et emoji()).
+//  Redessiner un émoji : changer son sujet dans utils/traits.js et lui
+//  donner une version à lui dans VERSIONS. Au démarrage suivant, le bot
+//  envoie le nouveau et retire l'ancien.
 // ─────────────────────────────────────────────────────────────
 
 const PREFIXE = 'ico';
-// « p3 » : tous les émojis ont reçu le même relief (la lumière vient d'en haut à gauche,
-// utils/emojis-atelier.js) et Poulpi est redessiné d'après son nouveau logo
-// (utils/mascotte.js). Au démarrage, le bot envoie les nouveaux, puis retire les anciens.
-const VERSION = 'p3';
+// « p5 » (5.0) : tous les émojis sont redessinés au trait, sur la tuile du logo.
+// Au démarrage, le bot envoie les nouveaux, puis retire les anciens.
+const VERSION = 'p5';
 /**
  * Les émojis refaits seuls, plus tard : clé ➜ version.
- * « partenaire » : la poignée de main a laissé la place à Poulpi et son copain vert.
  */
-const VERSIONS = { partenaire: 'p4' };
+const VERSIONS = {};
 
 /** Chaque émoji du bot, et l'émoji standard qui le remplace tant qu'il n'est pas en ligne */
 const SECOURS = {
@@ -40,16 +39,12 @@ const SECOURS = {
   image: '🖼️',
   cadenas: '🔒',
   palette: '🎨',
-  qr: '🔳',
   citation: '💬',
   sablier: '⏳',
   lien: '🔗',
-  vocal: '🎙️',
   interdit: '⛔',
   miel: '🍯',
-  partenaire: '🤝',
-  boule: '🎱',
-  piece: '🪙',
+  partenaire: '🧩',
   // Les panneaux : présentations, tickets, signalements, idées, fiches, réglages
   salut: '👋',
   passeport: '🪪',
@@ -62,26 +57,19 @@ const SECOURS = {
   idee: '💡',
   punaise: '📌',
   loupe: '🔎',
-  urne: '🗳️',
-  maison: '🏠',
   membre: '👤',
-  ouvert: '🔓',
   reglement: '📜',
   crayon: '✏️',
   reglage: '⚙️',
   bouclier: '🛡️',
-  // Ajoutés à la 4.5 (utils/emojis-dessins-plus.js)
+  // Ajoutés à la 4.5
   cloche: '🔔',
   question: '❓',
   insecte: '🐛',
   fusee: '🚀',
-  couronne: '👑',
   bouee: '🛟',
   robot: '🤖',
   coeur: '❤️',
-  calendrier: '📅',
-  pouce: '👍',
-  poucebas: '👎',
   eprouvette: '🧪',
 };
 
@@ -100,15 +88,14 @@ function E(cle) {
  * @returns {Promise<{ total: number, prevus: number, crees: number }>}
  */
 async function mettreEnLigne(client) {
-  const { dessinerIcone } = require('./emojis-atelier');
-  const DESSINS = { ...require('./emojis-dessins').DESSINS, ...require('./emojis-dessins-suite').DESSINS, ...require('./emojis-dessins-plus').DESSINS };
+  const Traits = require('./traits');
   const { synchroniser } = require('./emojis-application');
   const elements = Object.keys(SECOURS)
-    .filter((cle) => typeof DESSINS[cle] === 'function')
+    .filter((cle) => Traits.EMOJIS[cle])
     .map((cle) => ({
       cle,
       version: VERSIONS[cle],
-      dessiner: () => dessinerIcone(DESSINS[cle], 128).toBuffer('image/png'),
+      dessiner: () => Traits.emoji(cle, 128).toBuffer('image/png'),
     }));
   const { crees } = await synchroniser(client, {
     prefixe: PREFIXE,

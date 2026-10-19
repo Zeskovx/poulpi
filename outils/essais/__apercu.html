@@ -109,7 +109,7 @@ g.fillStyle = '#5865f2'; g.fillRect(0, 0, 128, 128);
 g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 52, 24, 0, 7); g.fill(); g.beginPath(); g.arc(64, 124, 44, 0, 7); g.fill();
 
 const p = new URLSearchParams(location.search);
-const couleur = parseInt(p.get('couleur') || 'f0795a', 16);
+const couleur = parseInt(p.get('couleur') || '5c1a26', 16);
 const serveur = p.get('serveur') ?? 'Palama';
 // Une copie de l'image : la même bannière peut être montrée deux fois
 const copie = (image) => { const c = toile(image.width, image.height); c.getContext('2d').drawImage(image, 0, 0); return c; };
@@ -130,6 +130,78 @@ function message(motif, teinte, titre, lignes, boutons = [], sur = {}) {
   return m;
 }
 
+/**
+ * Les grands fonds de Poulpi (5.0), dans le style du logo : le bordeaux, un semis très clair des
+ * sujets des panneaux au trait, puis Poulpi en grand et son nom. `sorte` : 'serveur' (le fond du
+ * serveur de support, centré) ou 'bot' (la bannière du profil : l'avatar couvre le coin en bas à gauche).
+ */
+function fond(L, H, sorte) {
+  const Traits = charger('utils/traits.js');
+  const BORDEAUX = '#5c1a26';
+  const c = toile(L, H);
+  const g = c.getContext('2d');
+  g.fillStyle = BORDEAUX;
+  g.fillRect(0, 0, L, H);
+  // Le semis : en quinconce, chaque sujet un peu penché
+  const sujets = ['ticket', 'livre', 'ampoule', 'puzzle', 'cloche', 'cadeau', 'etiquettes', 'colonnes', 'megaphone', 'badge', 'bouclierOk', 'lien', 'fusee', 'bulles'];
+  const pas = sorte === 'bot' ? 124 : 172;
+  const taille = sorte === 'bot' ? 66 : 94;
+  g.save();
+  g.globalAlpha = 0.08;
+  let n = 0;
+  for (let ligne = 0, y = pas * 0.42; y < H + pas; ligne++, y += pas * 0.86) {
+    for (let x = (ligne % 2) * (pas / 2) - pas * 0.2; x < L + pas; x += pas) {
+      g.save();
+      g.translate(x, y);
+      g.rotate((((n * 37) % 7) - 3) * 0.06);
+      Traits.dessiner(g, sujets[n % sujets.length], { x: 0, y: 0, taille, encre: '#ffffff' });
+      g.restore();
+      n++;
+    }
+  }
+  g.restore();
+  const disques = (x, y, rayons) => {
+    for (const [r, part] of rayons) {
+      g.fillStyle = Habillage.meler(BORDEAUX, '#ffffff', part);
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fill();
+    }
+  };
+  g.textBaseline = 'alphabetic';
+  if (sorte === 'serveur') {
+    disques(L / 2, 420, [[360, 0.05], [252, 0.09]]);
+    Traits.dessiner(g, 'poulpi', { x: L / 2, y: 420, taille: 420, encre: '#ffffff' });
+    g.textAlign = 'center';
+    g.fillStyle = '#ffffff';
+    g.font = '800 160px Outfit';
+    g.fillText('POULPI', L / 2, 880);
+    g.fillStyle = 'rgba(255, 255, 255, 0.78)';
+    g.font = '500 48px Outfit';
+    g.fillText('Le serveur d’aide du bot Discord', L / 2, 962);
+  } else {
+    disques(1100, H / 2, [[232, 0.05], [166, 0.09]]);
+    Traits.dessiner(g, 'poulpi', { x: 1100, y: H / 2, taille: 280, encre: '#ffffff' });
+    g.textAlign = 'left';
+    g.fillStyle = '#ffffff';
+    g.font = '800 120px Outfit';
+    g.fillText('POULPI', 300, 214);
+    g.fillStyle = 'rgba(255, 255, 255, 0.78)';
+    g.font = '500 40px Outfit';
+    g.fillText('Tes panneaux Discord, en deux clics', 304, 280);
+    // La commande, dans sa pastille
+    g.font = '700 36px Outfit';
+    const largeur = g.measureText('/poulpi').width + 56;
+    g.fillStyle = 'rgba(255, 255, 255, 0.16)';
+    g.beginPath();
+    g.roundRect(304, 314, largeur, 62, 31);
+    g.fill();
+    g.fillStyle = '#ffffff';
+    g.fillText('/poulpi', 332, 357);
+  }
+  return c;
+}
+
 const vues = {
   bannieres: () => {
     const grille = el('div', 'grille');
@@ -137,21 +209,18 @@ const vues = {
     for (const motif of motifs) grille.append(copie(Habillage.banniere(motif, { couleur, serveur })));
     return grille;
   },
-  // Les cartes (utils/cartes.js) : la bienvenue d'un membre, la fiche d'un serveur. Le portrait est un
-  // faux avatar dessiné ici (la page ne télécharge rien) ; la troisième carte montre l'initiale de secours.
+  // La carte de bienvenue (utils/cartes.js). Le portrait est un faux avatar dessiné ici (la page ne
+  // télécharge rien) ; la dernière carte montre l'initiale de secours.
   cartes: () => {
     const grille = el('div', 'grille');
     const Cartes = charger('utils/cartes.js');
     const Dessin = charger('utils/dessin.js');
-    const Mascotte = charger('utils/mascotte.js');
+    const Traits = charger('utils/traits.js');
     const portrait = toile(256, 256);
     const g = portrait.getContext('2d');
     g.fillStyle = '#f7cf4a';
     g.fillRect(0, 0, 256, 256);
-    g.translate(128, 140);
-    g.scale(0.3, 0.3);
-    g.translate(-Mascotte.CENTRE.x, -Mascotte.CENTRE.y);
-    Mascotte.dessiner(g, { bulles: false });
+    Traits.dessiner(g, 'poulpi', { x: 128, y: 136, taille: 190, encre: '#5c1a26' });
     const vraie = Dessin.imageDistante;
     const poser = async (o, avecPortrait) => {
       Dessin.imageDistante = async () => (avecPortrait ? portrait : null);
@@ -161,108 +230,18 @@ const vues = {
     };
     (async () => {
       await poser({ etiquette: 'Bienvenue', nom: 'LÉA MARTIN', pastilles: ['Membre n°128', serveur], couleur, image: 'x' }, true);
-      await poser({ etiquette: 'Le serveur', nom: serveur.toUpperCase(), pastilles: ['128 membres', '24 salons', '12 rôles', '3 boosts', 'Depuis 2026'], couleur: 0x5865f2, image: 'x' }, true);
-      await poser({ etiquette: 'Bienvenue', nom: 'UN PSEUDO VRAIMENT TRÈS LONG POUR VOIR', pastilles: ['Membre n°4', 'Le Repaire des Gamers'], couleur: 0x70af5c, initiale: 'Un' }, false);
-      await poser({ etiquette: 'Le serveur', nom: 'PALAMA', pastilles: ['57 membres', '61 salons', '108 rôles', 'Depuis 2026'], couleur: 0xe2554a, initiale: 'Palama' }, false);
+      await poser({ etiquette: 'Bienvenue', nom: 'TOM', pastilles: ['Membre n°129', serveur], couleur: 0xf2c744, image: 'x' }, true);
+      await poser({ etiquette: 'Bienvenue', nom: 'UN PSEUDO VRAIMENT TRÈS LONG POUR VOIR', pastilles: ['Membre n°4', 'Le Repaire des Gamers'], couleur: 0x5865f2, initiale: 'Un' }, false);
     })();
     return grille;
   },
-  // La fiche de /infos-serveur, montrée d'après le VRAI encart de la commande (commands/utilitaires.js) :
-  // sa carte, son titre, ses champs en colonnes, ses boutons. Deux serveurs : un grand, bien rempli, et
-  // un petit, sans rien de facultatif. Les émojis sont ceux du bot, dessinés par son atelier.
-  infos: () => {
-    const boite = el('div', 'theme sombre cote');
-    const EM = charger('utils/emojis.js');
-    EM.E = (cle) => `<:${cle}:1>`;
-    const Util = charger('commands/utilitaires.js');
-    const Cartes = charger('utils/cartes.js');
-    const Dessin = charger('utils/dessin.js');
-    const Mascotte = charger('utils/mascotte.js');
-    const Atelier = charger('utils/emojis-atelier.js');
-    const DESSINS = { ...charger('utils/emojis-dessins.js').DESSINS, ...charger('utils/emojis-dessins-suite.js').DESSINS, ...charger('utils/emojis-dessins-plus.js').DESSINS };
-    const portrait = toile(256, 256);
-    const g2 = portrait.getContext('2d');
-    g2.fillStyle = '#f7cf4a';
-    g2.fillRect(0, 0, 256, 256);
-    g2.translate(128, 140);
-    g2.scale(0.3, 0.3);
-    g2.translate(-Mascotte.CENTRE.x, -Mascotte.CENTRE.y);
-    Mascotte.dessiner(g2, { bulles: false });
-    const jour = (ms) => new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-    const ilYA = (ms) => { const mois = Math.round((Date.now() - ms) / 2629800000); return mois >= 24 ? `il y a ${Math.floor(mois / 12)} ans` : mois >= 12 ? 'il y a 1 an' : `il y a ${Math.max(mois, 1)} mois`; };
-    // Le texte d'un encart, tel que Discord l'affiche : gras, mentions, dates, émojis du bot
-    const phrase = (t) => t
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-      .replace(/&lt;:(\w+):\d+>/g, '<i data-e="$1"></i>')
-      .replace(/&lt;@\d+>/g, '<span class="mention">@Nélio</span>')
-      .replace(/&lt;#\d+>/g, '<span class="mention"># règlement</span>')
-      .replace(/&lt;t:(\d+):D>/g, (_, s) => jour(s * 1000))
-      .replace(/&lt;t:(\d+):R>/g, (_, s) => ilYA(s * 1000))
-      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-      .replace(/\\([*_~`|>#.-])/g, '$1');
-    const bloc = (texte) => {
-      const sortie = [];
-      let cite = [];
-      const vider = () => { if (cite.length) { sortie.push(`<q>${cite.join('<br>')}</q>`); cite = []; } };
-      for (const l of texte.split('\n')) {
-        if (l.startsWith('> ')) cite.push(phrase(l.slice(2)));
-        else { vider(); sortie.push(l.startsWith('## ') ? `<h3>${phrase(l.slice(3))}</h3>` : `<p>${phrase(l)}</p>`); }
-      }
-      vider();
-      return sortie.join('');
-    };
-    const dessinerLesEmojis = (racine) => {
-      for (const i of racine.querySelectorAll('i[data-e]')) {
-        const c = copie(Atelier.dessinerIcone(DESSINS[i.dataset.e], 128));
-        c.className = 'emoji';
-        i.replaceWith(c);
-      }
-    };
-    const salons = (texte, vocal, categories) => new Map([
-      ...Array.from({ length: texte }, (_, n) => [`t${n}`, { type: F.ChannelType.GuildText }]),
-      ...Array.from({ length: vocal }, (_, n) => [`v${n}`, { type: F.ChannelType.GuildVoice }]),
-      ...Array.from({ length: categories }, (_, n) => [`c${n}`, { type: F.ChannelType.GuildCategory }]),
-    ]);
-    const montrer = async (guild, teinte, enLigne, avecPortrait) => {
-      const m = el('div', 'message');
-      const hex = `#${teinte.toString(16).padStart(6, '0')}`;
-      const encartVrai = Util.fiche(guild, { couleur: teinte, footer: '' }, { enLigne }).data;
-      const vraie = Dessin.imageDistante;
-      Dessin.imageDistante = async () => (avecPortrait ? portrait : null);
-      const carte = await Cartes.serveur(guild, { couleur: teinte });
-      Dessin.imageDistante = vraie;
-      const haut = el('div', 'encart');
-      haut.style.setProperty('--c', hex);
-      haut.append(copie(carte));
-      const bas = el('div', 'encart');
-      bas.style.setProperty('--c', hex);
-      bas.innerHTML = `${bloc(encartVrai.description)}<div class="champs">${encartVrai.fields.map((c) => `<div class="${c.inline ? '' : 'large'}"><b>${phrase(c.name)}</b>${bloc(c.value)}</div>`).join('')}</div>`;
-      bas.append(copie(Habillage.trait(teinte)));
-      if (encartVrai.footer) bas.append(el('small', '', encartVrai.footer.text));
-      dessinerLesEmojis(bas);
-      m.append(haut, bas);
-      const rangee = el('div', 'boutons');
-      for (const b of Util.boutons(guild).flatMap((r) => r.components)) rangee.append(el('span', 'gris lien', `<i data-e="${b.data.emoji.name}"></i>${b.data.label} ↗`));
-      dessinerLesEmojis(rangee);
-      if (rangee.children.length) m.append(rangee);
-      boite.append(m);
-    };
-    (async () => {
-      await montrer({
-        id: '1473101090848243827', name: serveur, description: 'Le serveur du bot Poulpi : de l’aide pour l’installer, les nouveautés et tes idées.', memberCount: 1284, ownerId: '1',
-        createdTimestamp: Date.UTC(2024, 1, 16), premiumSubscriptionCount: 5, premiumTier: 1, verificationLevel: 2, explicitContentFilter: 2, rulesChannelId: '2', features: ['COMMUNITY'], vanityURLCode: null,
-        channels: { cache: salons(19, 4, 7) }, roles: { cache: { size: 13 } }, emojis: { cache: { size: 42 } }, stickers: { cache: { size: 6 } },
-        iconURL: () => 'https://cdn.discordapp.com/icons/1/a.png', bannerURL: () => 'https://cdn.discordapp.com/banners/1/b.png',
-      }, couleur, 312, true);
-      await montrer({
-        id: '1500000000000000042', name: 'Le Repaire des Gamers', description: null, memberCount: 57, ownerId: '1',
-        createdTimestamp: Date.UTC(2026, 6, 3), premiumSubscriptionCount: 0, premiumTier: 0, verificationLevel: 0, explicitContentFilter: 0, rulesChannelId: null, features: [], vanityURLCode: null,
-        channels: { cache: salons(8, 2, 0) }, roles: { cache: { size: 6 } }, emojis: { cache: { size: 1 } }, stickers: { cache: { size: 0 } },
-        iconURL: () => null, bannerURL: () => null,
-      }, 0x70af5c, null, false);
-    })();
-    return boite;
-  },
+  // Le fond du serveur de support (bannière du serveur, fond de l'invitation) : 1920 × 1080.
+  // bash apercu.sh … "vues=fondServeur&nu=1" 1080 1920
+  fondServeur: () => fond(1920, 1080, 'serveur'),
+  // La bannière du profil du bot : 1360 × 480 (le double de ce que Discord montre, 680 × 240).
+  // Discord pose l'avatar du bot en bas à gauche : rien d'important n'y est dessiné.
+  // bash apercu.sh … "vues=banniereBot&nu=1" 480 1360
+  banniereBot: () => fond(1360, 480, 'bot'),
   // La commande /config, montrée d'après son VRAI code (commands/config.js) : l'encart de tous les
   // réglages avec son menu déroulant ouvert, puis la fiche d'un réglage (les tickets) telle qu'elle
   // s'ouvre à la place. Les émojis sont ceux du bot.
@@ -275,9 +254,8 @@ const vues = {
     // La page n'a pas de base de données : on fait comme si elle répondait, pour voir l'encart d'un vrai serveur
     Reg.etat = () => 'ok';
     const nomEmoji = (e) => (typeof e === 'string' ? (/<:(\w+):/.exec(e) || [])[1] : e?.name);
-    const Atelier = charger('utils/emojis-atelier.js');
-    const DESSINS = { ...charger('utils/emojis-dessins.js').DESSINS, ...charger('utils/emojis-dessins-suite.js').DESSINS, ...charger('utils/emojis-dessins-plus.js').DESSINS };
-    const emoji = (cle) => { const c = copie(Atelier.dessinerIcone(DESSINS[cle], 128)); c.className = 'emoji'; return c; };
+    const Traits = charger('utils/traits.js');
+    const emoji = (cle) => { const c = copie(Traits.emoji(cle, 128)); c.className = 'emoji'; return c; };
     const phrase = (t) => String(t)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;')
       .replace(/&lt;:(\w+):\d+>/g, '<i data-e="$1"></i>')
@@ -300,7 +278,7 @@ const vues = {
     const poserLesEmojis = (racine) => { for (const i of racine.querySelectorAll('i[data-e]')) i.replaceWith(emoji(i.dataset.e)); };
     const collection = (paires) => { const m = new Map(paires); return m; };
     const guild = {
-      id: '1', name: serveur, client: {},
+      id: '1', name: serveur, client: { generateInvite: () => 'https://discord.com/oauth2/authorize?client_id=1', application: null },
       channels: { cache: collection([['10', { id: '10', name: 'bienvenue', type: 0, isTextBased: () => true, permissionsFor: () => ({ has: () => true }) }], ['11', { id: '11', name: 'idées', type: 0 }], ['12', { id: '12', name: 'logs', type: 0, isTextBased: () => true, permissionsFor: () => ({ has: () => true }) }], ['13', { id: '13', name: 'signalements', type: 0 }], ['20', { id: '20', name: 'Tickets', type: 4 }]]) },
       roles: { cache: collection([['30', { id: '30', name: 'Équipe' }]]) },
       members: { me: {} },
@@ -342,7 +320,7 @@ const vues = {
       poserLesEmojis(m);
       boite.append(m);
     };
-    montrer(Cfg.tout(reglages, guild), '/config : l’encart de tous les réglages, et son menu déroulant (ici ouvert)', 0);
+    montrer(Cfg.tout(reglages, guild), '/poulpi : le tableau de bord, et son menu « Poser ici… » (ici ouvert)', 0);
     montrer(Cfg.fiche('tickets', reglages, guild), 'Après avoir choisi « Tickets » : sa fiche s’ouvre à la place, et tout s’y change', 3);
     return boite;
   },

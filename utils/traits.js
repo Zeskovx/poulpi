@@ -253,23 +253,24 @@ const SUJETS = {
     c.stroke();
   },
 
-  // Un porte-voix et les ondes qui en sortent
+  // Un porte-voix (une seule forme fermée : rien ne dépasse) et les ondes qui en sortent
   megaphone(c) {
     c.beginPath();
-    arrondi(c, -86, -22, 26, 44, 8);
-    c.moveTo(-60, -22);
-    c.lineTo(24, -60);
-    c.lineTo(24, 60);
-    c.lineTo(-60, 22);
-    c.moveTo(-52, 26);
-    c.lineTo(-40, 62);
-    c.lineTo(-20, 62);
-    c.lineTo(-28, 34);
+    c.moveTo(-78, -24);
+    c.lineTo(-48, -24);
+    c.lineTo(14, -58);
+    c.lineTo(14, 58);
+    c.lineTo(-48, 24);
+    c.lineTo(-78, 24);
+    c.closePath();
+    c.moveTo(-48, -24);
+    c.lineTo(-48, 24);
     c.stroke();
     c.beginPath();
-    c.arc(30, 0, 34, -0.55, 0.55);
-    c.moveTo(30 + Math.cos(-0.6) * 60, Math.sin(-0.6) * 60);
-    c.arc(30, 0, 60, -0.6, 0.6);
+    c.arc(22, 0, 30, -0.62, 0.62);
+    c.stroke();
+    c.beginPath();
+    c.arc(22, 0, 56, -0.66, 0.66);
     c.stroke();
   },
 
@@ -527,7 +528,399 @@ const SUJETS = {
     c.bezierCurveTo(58, -36, 26, -26, 0, -34);
     c.stroke();
   },
+
+  // Une pièce de puzzle, comme 🧩 : les partenariats (ni main, ni anneaux). Un tenon en haut et
+  // à droite, une mortaise à gauche ; le centre du dessin est ramené au milieu du carré.
+  puzzle(c) {
+    const a = Math.atan2(16, 18); // l'angle où le tenon rejoint le bord
+    c.save();
+    c.translate(-20, 4);
+    c.beginPath();
+    c.moveTo(-62, -46);
+    c.lineTo(-18, -46);
+    c.arc(0, -62, 24, Math.PI - a, a);
+    c.lineTo(62, -46);
+    c.lineTo(62, -2);
+    c.arc(78, 16, 24, -Math.PI + a, Math.PI - a);
+    c.lineTo(62, 78);
+    c.lineTo(-62, 78);
+    c.lineTo(-62, 34);
+    c.arc(-46, 16, 24, Math.PI - a, -Math.PI + a, true);
+    c.closePath();
+    c.stroke();
+    c.restore();
+  },
+
+  // Un rond et une coche
+  ok(c) {
+    c.beginPath();
+    c.arc(0, 0, 78, 0, TAU);
+    c.moveTo(-38, 2);
+    c.lineTo(-10, 30);
+    c.lineTo(40, -26);
+    c.stroke();
+  },
+
+  // Un rond et une croix
+  non(c) {
+    c.beginPath();
+    c.arc(0, 0, 78, 0, TAU);
+    c.moveTo(-28, -28);
+    c.lineTo(28, 28);
+    c.moveTo(28, -28);
+    c.lineTo(-28, 28);
+    c.stroke();
+  },
+
+  // Un cône de fête et ses confettis
+  fete(c) {
+    c.beginPath();
+    c.moveTo(-74, 74);
+    c.lineTo(-44, -14);
+    c.lineTo(14, 44);
+    c.closePath();
+    c.moveTo(-6, -36);
+    c.quadraticCurveTo(10, -60, 34, -54);
+    c.moveTo(36, -6);
+    c.quadraticCurveTo(58, -14, 66, 8);
+    c.stroke();
+    point(c, -18, -66, 9);
+    point(c, 62, -50, 9);
+    point(c, 70, 40, 9);
+  },
+
+  // Un dé, face cinq
+  de(c) {
+    c.beginPath();
+    arrondi(c, -64, -64, 128, 128, 24);
+    c.stroke();
+    for (const [x, y] of [[-30, -30], [30, -30], [0, 0], [-30, 30], [30, 30]]) point(c, x, y, 11);
+  },
+
+  // Un cadenas fermé
+  cadenas(c) {
+    c.beginPath();
+    arrondi(c, -58, -12, 116, 88, 16);
+    c.moveTo(-34, -12);
+    c.lineTo(-34, -36);
+    c.arc(0, -36, 34, Math.PI, 0);
+    c.lineTo(34, -12);
+    c.moveTo(0, 26);
+    c.lineTo(0, 46);
+    c.stroke();
+    point(c, 0, 22, 11);
+  },
+
+  // Une palette de peintre et ses couleurs
+  palette(c) {
+    c.beginPath();
+    c.moveTo(4, -70);
+    c.bezierCurveTo(70, -70, 92, -10, 66, 30);
+    c.bezierCurveTo(48, 58, 20, 40, 14, 56);
+    c.bezierCurveTo(8, 74, -20, 76, -46, 62);
+    c.bezierCurveTo(-90, 36, -86, -70, 4, -70);
+    c.stroke();
+    for (const [x, y] of [[-42, -22], [-8, -42], [32, -30], [-44, 22]]) point(c, x, y, 11);
+  },
+
+  // Une bulle et ses guillemets
+  citation(c) {
+    c.beginPath();
+    arrondi(c, -82, -64, 164, 104, 30);
+    c.moveTo(-36, 40);
+    c.lineTo(-56, 74);
+    c.lineTo(-6, 40);
+    c.stroke();
+    for (const x of [-24, 22]) {
+      point(c, x, -18, 13);
+      c.beginPath();
+      c.moveTo(x + 11, -14);
+      c.quadraticCurveTo(x + 10, 10, x - 12, 16);
+      c.stroke();
+    }
+  },
+
+  // Un sablier
+  sablier(c) {
+    c.beginPath();
+    c.moveTo(-52, -76);
+    c.lineTo(52, -76);
+    c.moveTo(-52, 76);
+    c.lineTo(52, 76);
+    for (const s of [-1, 1]) {
+      c.moveTo(36 * s, -76);
+      c.lineTo(36 * s, -48);
+      c.quadraticCurveTo(36 * s, -16, 6 * s, 0);
+      c.quadraticCurveTo(36 * s, 16, 36 * s, 48);
+      c.lineTo(36 * s, 76);
+    }
+    c.stroke();
+    c.beginPath();
+    c.moveTo(-22, 70);
+    c.lineTo(22, 70);
+    c.lineTo(0, 44);
+    c.closePath();
+    c.fill();
+  },
+
+  // Un rond barré
+  interdit(c) {
+    c.beginPath();
+    c.arc(0, 0, 76, 0, TAU);
+    c.moveTo(-54, 54);
+    c.lineTo(54, -54);
+    c.stroke();
+  },
+
+  // Un pot de miel et sa goutte : le salon piège
+  miel(c) {
+    c.beginPath();
+    // Le pot, renflé
+    c.moveTo(-46, -30);
+    c.bezierCurveTo(-92, -8, -82, 74, -24, 74);
+    c.lineTo(24, 74);
+    c.bezierCurveTo(82, 74, 92, -8, 46, -30);
+    // Le couvercle et son bouton
+    arrondi(c, -60, -54, 120, 24, 12);
+    arrondi(c, -14, -74, 28, 20, 8);
+    // La goutte qui coule du couvercle
+    c.moveTo(28, -30);
+    c.lineTo(28, -6);
+    c.stroke();
+    point(c, 28, 8, 10);
+  },
+
+  // Deux flèches qui tournent
+  boucle(c) {
+    const fleche = (x, y, angle) => {
+      c.moveTo(x, y);
+      c.lineTo(x + Math.cos(angle + 2.5) * 26, y + Math.sin(angle + 2.5) * 26);
+      c.moveTo(x, y);
+      c.lineTo(x + Math.cos(angle - 2.5) * 26, y + Math.sin(angle - 2.5) * 26);
+    };
+    c.beginPath();
+    c.arc(0, 0, 62, Math.PI * 1.1, Math.PI * 1.9);
+    fleche(62 * Math.cos(Math.PI * 1.9), 62 * Math.sin(Math.PI * 1.9), Math.PI * 1.9 + Math.PI / 2);
+    c.moveTo(62 * Math.cos(Math.PI * 0.1), 62 * Math.sin(Math.PI * 0.1));
+    c.arc(0, 0, 62, Math.PI * 0.1, Math.PI * 0.9);
+    fleche(62 * Math.cos(Math.PI * 0.9), 62 * Math.sin(Math.PI * 0.9), Math.PI * 0.9 + Math.PI / 2);
+    c.stroke();
+  },
+
+  // Une manette
+  manette(c) {
+    c.beginPath();
+    arrondi(c, -84, -40, 168, 84, 40);
+    c.moveTo(-56, 2);
+    c.lineTo(-24, 2);
+    c.moveTo(-40, -14);
+    c.lineTo(-40, 18);
+    c.stroke();
+    point(c, 30, -6, 10);
+    point(c, 52, 14, 10);
+  },
+
+  // Un cerveau : deux lobes et leurs plis
+  cerveau(c) {
+    c.beginPath();
+    c.ellipse(-30, 0, 42, 60, 0, 0, TAU);
+    c.moveTo(72, 0);
+    c.ellipse(30, 0, 42, 60, 0, 0, TAU);
+    c.moveTo(-52, -18);
+    c.quadraticCurveTo(-30, -30, -20, -12);
+    c.moveTo(-48, 26);
+    c.quadraticCurveTo(-28, 12, -14, 28);
+    c.moveTo(52, -18);
+    c.quadraticCurveTo(30, -30, 20, -12);
+    c.moveTo(48, 26);
+    c.quadraticCurveTo(28, 12, 14, 28);
+    c.stroke();
+  },
+
+  // Une clé à molette
+  outils(c) {
+    const ouverture = 0.72;
+    c.beginPath();
+    c.arc(30, -30, 30, -Math.PI / 4 + ouverture, -Math.PI / 4 - ouverture + TAU);
+    c.moveTo(30 + 30 * Math.cos(Math.PI * 0.75), -30 + 30 * Math.sin(Math.PI * 0.75));
+    c.lineTo(-62, 62);
+    c.stroke();
+  },
+
+  // Une punaise
+  punaise(c) {
+    c.beginPath();
+    c.moveTo(-34, -72);
+    c.lineTo(34, -72);
+    c.moveTo(-22, -72);
+    c.lineTo(-22, -30);
+    c.lineTo(-48, 2);
+    c.lineTo(48, 2);
+    c.lineTo(22, -30);
+    c.lineTo(22, -72);
+    c.moveTo(0, 2);
+    c.lineTo(0, 76);
+    c.stroke();
+  },
+
+  // Une loupe
+  loupe(c) {
+    c.beginPath();
+    c.arc(-14, -14, 48, 0, TAU);
+    c.moveTo(22, 22);
+    c.lineTo(66, 66);
+    c.stroke();
+  },
+
+  // Une personne : une tête, des épaules
+  membre(c) {
+    c.beginPath();
+    c.arc(0, -36, 30, 0, TAU);
+    c.moveTo(-62, 72);
+    c.quadraticCurveTo(-62, 8, 0, 8);
+    c.quadraticCurveTo(62, 8, 62, 72);
+    c.stroke();
+  },
+
+  // Un crayon, penché
+  crayon(c) {
+    c.save();
+    c.rotate(-Math.PI / 4);
+    c.beginPath();
+    c.moveTo(-74, -18);
+    c.lineTo(42, -18);
+    c.lineTo(76, 0);
+    c.lineTo(42, 18);
+    c.lineTo(-74, 18);
+    c.closePath();
+    c.moveTo(42, -18);
+    c.lineTo(42, 18);
+    c.moveTo(-50, -18);
+    c.lineTo(-50, 18);
+    c.stroke();
+    c.restore();
+  },
+
+  // Un engrenage : les réglages
+  reglage(c) {
+    c.beginPath();
+    const dents = 8;
+    for (let n = 0; n < dents; n++) {
+      const a = (n / dents) * TAU;
+      const points = [[a - 0.2, 54], [a - 0.13, 74], [a + 0.13, 74], [a + 0.2, 54]];
+      for (const [angle, r] of points) {
+        const x = Math.cos(angle) * r;
+        const y = Math.sin(angle) * r;
+        if (n === 0 && angle === a - 0.2) c.moveTo(x, y); else c.lineTo(x, y);
+      }
+    }
+    c.closePath();
+    c.moveTo(24, 0);
+    c.arc(0, 0, 24, 0, TAU);
+    c.stroke();
+  },
+
+  // Un bouclier et sa coche : la sécurité
+  bouclierOk(c) {
+    c.beginPath();
+    c.moveTo(0, -80);
+    c.bezierCurveTo(26, -62, 50, -58, 70, -58);
+    c.lineTo(70, -8);
+    c.bezierCurveTo(70, 38, 38, 64, 0, 82);
+    c.bezierCurveTo(-38, 64, -70, 38, -70, -8);
+    c.lineTo(-70, -58);
+    c.bezierCurveTo(-50, -58, -26, -62, 0, -80);
+    c.closePath();
+    c.moveTo(-30, 0);
+    c.lineTo(-8, 22);
+    c.lineTo(32, -20);
+    c.stroke();
+  },
+
+  // Un rond et son point d'interrogation
+  question(c) {
+    c.beginPath();
+    c.arc(0, 0, 78, 0, TAU);
+    c.moveTo(-22, -22);
+    c.bezierCurveTo(-22, -48, 22, -48, 22, -22);
+    c.bezierCurveTo(22, -2, 0, -4, 0, 16);
+    c.stroke();
+    point(c, 0, 40, 9);
+  },
+
+  // Une bouée : l'aide
+  bouee(c) {
+    c.beginPath();
+    c.arc(0, 0, 74, 0, TAU);
+    c.moveTo(34, 0);
+    c.arc(0, 0, 34, 0, TAU);
+    for (let n = 0; n < 4; n++) {
+      const a = Math.PI / 4 + (n * Math.PI) / 2;
+      for (const d of [-0.24, 0.24]) {
+        c.moveTo(Math.cos(a + d) * 36, Math.sin(a + d) * 36);
+        c.lineTo(Math.cos(a + d * 0.55) * 72, Math.sin(a + d * 0.55) * 72);
+      }
+    }
+    c.stroke();
+  },
+
+  // Une tête de robot
+  robot(c) {
+    c.beginPath();
+    arrondi(c, -60, -38, 120, 100, 24);
+    c.moveTo(0, -38);
+    c.lineTo(0, -60);
+    c.moveTo(-22, 34);
+    c.lineTo(22, 34);
+    c.moveTo(-60, 4);
+    c.lineTo(-76, 4);
+    c.moveTo(60, 4);
+    c.lineTo(76, 4);
+    c.stroke();
+    point(c, 0, -68, 10);
+    point(c, -24, 2, 11);
+    point(c, 24, 2, 11);
+  },
+
+  // Un cœur
+  coeur(c) {
+    c.beginPath();
+    c.moveTo(0, 66);
+    c.bezierCurveTo(-96, 2, -62, -78, 0, -34);
+    c.bezierCurveTo(62, -78, 96, 2, 0, 66);
+    c.stroke();
+  },
+
+  // Un triangle et son point d'exclamation : une alerte
+  alerte(c) {
+    c.beginPath();
+    c.moveTo(0, -72);
+    c.lineTo(80, 64);
+    c.lineTo(-80, 64);
+    c.closePath();
+    c.stroke();
+    exclamation(c, 14);
+  },
 };
+
+/**
+ * Les émojis du bot : le sujet au trait, en blanc, sur une tuile à la couleur du logo.
+ * Clé d'émoji (utils/emojis.js) ➜ sujet.
+ */
+const EMOJIS = {
+  poulpi: 'poulpi', ok: 'ok', non: 'non', fete: 'fete', de: 'de', cadeau: 'cadeau', roles: 'etiquettes',
+  encart: 'megaphone', sondage: 'colonnes', image: 'cadres', cadenas: 'cadenas', palette: 'palette',
+  citation: 'citation', sablier: 'sablier', lien: 'lien', interdit: 'interdit', miel: 'miel',
+  partenaire: 'puzzle', salut: 'porte', passeport: 'badge', boucle: 'boucle', manette: 'manette',
+  cerveau: 'cerveau', ticket: 'ticket', outils: 'outils', alerte: 'alerte', idee: 'ampoule',
+  punaise: 'punaise', loupe: 'loupe', membre: 'membre', reglement: 'livre', crayon: 'crayon',
+  reglage: 'reglage', bouclier: 'bouclierOk', cloche: 'cloche', question: 'question',
+  insecte: 'insecte', fusee: 'fusee', bouee: 'bouee', robot: 'robot', coeur: 'coeur', eprouvette: 'eprouvette',
+};
+/** La tuile des émojis : le bordeaux du logo */
+const TUILE = '#5c1a26';
+/** Le trait des émojis, plus épais que sur les bannières : ils se voient en tout petit */
+const EPAISSEUR_EMOJI = 19;
 
 /**
  * Dessine un sujet au trait.
@@ -539,14 +932,15 @@ const SUJETS = {
  * @param {string} o.encre    - la couleur du trait
  * @param {number} [o.numero] - un ticket numéroté : le ticket, et son numéro écrit dedans
  * @param {(graisse: number, taille: number) => string} [o.police] - pour écrire le numéro
+ * @param {number} [o.epaisseur] - le trait, dans le carré de 200 (les émojis l'ont plus épais)
  */
-function dessiner(ctx, nom, { x, y, taille, encre, numero = 0, police = null }) {
+function dessiner(ctx, nom, { x, y, taille, encre, numero = 0, police = null, epaisseur = EPAISSEUR }) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(taille / 200, taille / 200);
   ctx.strokeStyle = encre;
   ctx.fillStyle = encre;
-  ctx.lineWidth = EPAISSEUR;
+  ctx.lineWidth = epaisseur;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   if (numero && police) {
@@ -567,4 +961,21 @@ function dessiner(ctx, nom, { x, y, taille, encre, numero = 0, police = null }) 
   ctx.restore();
 }
 
-module.exports = { SUJETS, EPAISSEUR, dessiner };
+/**
+ * Dessine un émoji du bot (une clé de EMOJIS) : la tuile bordeaux aux coins ronds, le sujet
+ * au trait blanc dessus, comme le logo. Le tour reste transparent.
+ * @returns {import('@napi-rs/canvas').Canvas} une toile carrée de `cote` pixels
+ */
+function emoji(cle, cote = 128) {
+  const { createCanvas, rectArrondi } = require('./dessin');
+  const toile = createCanvas(cote, cote);
+  const ctx = toile.getContext('2d');
+  const k = cote / 128;
+  rectArrondi(ctx, 4 * k, 4 * k, cote - 8 * k, cote - 8 * k, 30 * k);
+  ctx.fillStyle = TUILE;
+  ctx.fill();
+  dessiner(ctx, EMOJIS[cle] || 'poulpi', { x: cote / 2, y: cote / 2, taille: cote * 0.66, encre: '#ffffff', epaisseur: EPAISSEUR_EMOJI });
+  return toile;
+}
+
+module.exports = { SUJETS, EMOJIS, TUILE, EPAISSEUR, dessiner, emoji };

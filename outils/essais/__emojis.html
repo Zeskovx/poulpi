@@ -1,12 +1,12 @@
 <!doctype html>
 <meta charset="utf-8">
 <title>Émojis</title>
-<!-- Planche des émojis du bot, dessinés par le vrai code (utils/emojis-dessins.js) dans
+<!-- Planche des émojis du bot, dessinés par le vrai code (utils/traits.js : emoji()) dans
      Chrome : en grand, puis aux tailles où Discord les montre, sur fond sombre et clair.
      Fichier d'essai : il ne part pas sur l'hébergeur. -->
 <style>
   body { margin: 0; font: 600 13px 'Segoe UI', sans-serif; }
-  .planche { display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px 10px; padding: 22px; }
+  .planche { display: grid; grid-template-columns: repeat(7, 1fr); gap: 18px 10px; padding: 22px; }
   .nuit { background: #313338; color: #dbdee1; }
   .jour { background: #ffffff; color: #313338; }
   .case { display: grid; justify-items: center; gap: 6px; }
@@ -17,29 +17,30 @@
 <script type="module">
 const fichiers = await (await fetch('/__fichiers.json')).json();
 const sources = {};
-// Les dessins, et la mascotte dont l'émoji « poulpi » se sert
-await Promise.all(fichiers.filter((f) => f.startsWith('utils/emojis') || f === 'utils/mascotte.js').map(async (f) => { sources[f] = await (await fetch('/' + f)).text(); }));
+const utiles = ['utils/traits.js', 'utils/dessin.js', 'utils/polices.js', 'utils/polices-outfit.js', 'utils/emojis.js'];
+await Promise.all(fichiers.filter((f) => utiles.includes(f)).map(async (f) => { sources[f] = await (await fetch('/' + f)).text(); }));
 const toile = (l, h) => { const c = document.createElement('canvas'); c.width = l; c.height = h; c.toBuffer = () => c; return c; };
+const canvas = { createCanvas: toile, loadImage: async () => toile(8, 8), GlobalFonts: { register: () => true } };
 const charges = {};
 function charger(chemin) {
   if (charges[chemin]) return charges[chemin].exports;
   const module = { exports: {} };
   charges[chemin] = module;
-  const requerir = (nom) => (nom === '@napi-rs/canvas' ? { createCanvas: toile } : charger(`utils/${nom.replace('./', '')}.js`));
-  new Function('require', 'module', 'exports', sources[chemin])(requerir, module, module.exports);
+  const requerir = (nom) => (nom === '@napi-rs/canvas' ? canvas : charger(`utils/${nom.replace('./', '')}.js`));
+  new Function('require', 'module', 'exports', 'Buffer', sources[chemin])(requerir, module, module.exports, { from: (x) => x });
   return module.exports;
 }
-const Atelier = charger('utils/emojis-atelier.js');
-const DESSINS = { ...charger('utils/emojis-dessins.js').DESSINS, ...charger('utils/emojis-dessins-suite.js').DESSINS, ...charger('utils/emojis-dessins-plus.js').DESSINS };
+const Traits = charger('utils/traits.js');
+const EM = charger('utils/emojis.js');
 const seuls = new URLSearchParams(location.search).get('cles');
-const cles = seuls ? seuls.split(',') : Object.keys(DESSINS);
+const cles = seuls ? seuls.split(',') : EM.CLES;
 for (const theme of ['nuit', 'jour']) {
   const planche = document.createElement('div');
   planche.className = `planche ${theme}`;
   for (const cle of cles) {
     const boite = document.createElement('div');
     boite.className = 'case';
-    const grand = Atelier.dessinerIcone(DESSINS[cle], 128);
+    const grand = Traits.emoji(cle, 128);
     const tailles = document.createElement('div');
     tailles.className = 'tailles';
     // 48 px : un émoji seul dans un message ; 22 px : dans une phrase
@@ -47,7 +48,7 @@ for (const theme of ['nuit', 'jour']) {
       const petit = toile(t * 2, t * 2);
       petit.style.width = `${t}px`;
       petit.style.height = `${t}px`;
-      petit.getContext('2d').drawImage(Atelier.dessinerIcone(DESSINS[cle], 128), 0, 0, t * 2, t * 2);
+      petit.getContext('2d').drawImage(Traits.emoji(cle, 128), 0, 0, t * 2, t * 2);
       tailles.append(petit);
     }
     boite.append(grand, tailles, cle);

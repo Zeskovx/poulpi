@@ -1,15 +1,14 @@
 // ─────────────────────────────────────────────────────────────
-//  cartes.js — les cartes dessinées de certaines commandes (4.5)
+//  cartes.js — la carte de bienvenue (5.0)
 //
 //  Une carte prend la place de la bannière quand le message parle de
-//  QUELQU'UN ou de QUELQUE CHOSE de précis : le membre qui arrive (le
-//  message de bienvenue), le serveur (/infos-serveur). Elle porte son
-//  portrait (l'avatar du membre, l'icône du serveur) dans l'aplat de
-//  couleur, puis une étiquette, un grand nom et quelques pastilles.
+//  QUELQU'UN de précis : le membre qui arrive (le message de bienvenue).
+//  Elle porte son portrait (son avatar) à gauche, puis une étiquette, un
+//  grand nom et quelques pastilles.
 //
-//  Même dessin que les bannières (utils/habillage.js) : la nuit, l'aplat
-//  à la couleur de l'encart coupé en biais, des formes simples. Rien n'est
-//  gardé : le portrait est téléchargé, dessiné, oublié. S'il n'arrive pas
+//  Même dessin que les bannières (utils/habillage.js) : la couleur de
+//  l'encart en aplat, deux grands ronds un ton à côté, blanc sur la
+//  couleur et encre sombre sur une couleur claire. Rien n'est gardé : le portrait est téléchargé, dessiné, oublié. S'il n'arrive pas
 //  à temps, la carte montre une initiale ; si le moteur de dessin manque,
 //  il n'y a pas de carte et le message garde sa bannière.
 //
@@ -17,7 +16,6 @@
 //      await Habillage.envoyer(salon, message, { reglages, motif: 'bienvenue', image });
 // ─────────────────────────────────────────────────────────────
 
-const config = require('../config');
 const Habillage = require('./habillage');
 
 const LARGEUR = 1200;
@@ -62,67 +60,34 @@ async function dessiner({ etiquette, nom, pastilles = [], couleur, image = '', i
     return null;
   }
   const { createCanvas, police, rectArrondi, imageDistante } = Dessin;
-  const p = config.palette;
   const hex = Habillage.versHex(couleur);
-  const accent = Habillage.lisible(hex);
+  // Comme les bannières : blanc sur la couleur, encre sombre sur une couleur claire
+  const claire = Habillage.luminance(hex) > Habillage.CLAIRE;
+  const encre = claire ? Habillage.ENCRE_SOMBRE : '#ffffff';
+  const douce = claire ? 'rgba(28, 26, 33, 0.64)' : 'rgba(255, 255, 255, 0.74)';
   const portrait = image ? await imageDistante(image, delai) : null;
 
   const toile = createCanvas(LARGEUR, HAUTEUR);
   const ctx = toile.getContext('2d');
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  rectArrondi(ctx, 0, 0, LARGEUR, HAUTEUR, 36);
+  rectArrondi(ctx, 0, 0, LARGEUR, HAUTEUR, 30);
   ctx.clip();
-  ctx.fillStyle = p.nuit;
+  ctx.fillStyle = hex;
   ctx.fillRect(0, 0, LARGEUR, HAUTEUR);
 
-  // À gauche, l'aplat de couleur coupé en biais, et son liseré crème
-  const HAUT = 430;
-  const BAS = 336;
-  const aplat = () => {
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(HAUT, 0);
-    ctx.lineTo(BAS, HAUTEUR);
-    ctx.lineTo(0, HAUTEUR);
-    ctx.closePath();
-  };
-  aplat();
-  ctx.fillStyle = hex;
-  ctx.fill();
-  ctx.fillStyle = p.creme;
-  ctx.beginPath();
-  ctx.moveTo(HAUT, 0);
-  ctx.lineTo(HAUT + 12, 0);
-  ctx.lineTo(BAS + 12, HAUTEUR);
-  ctx.lineTo(BAS, HAUTEUR);
-  ctx.closePath();
-  ctx.fill();
-  // Des formes simples, un ton à côté
-  ctx.save();
-  aplat();
-  ctx.clip();
-  const ton = Habillage.clarte(hex) < 0.3 ? Habillage.meler(hex, '#ffffff', 0.2) : Habillage.meler(hex, '#000000', 0.16);
-  ctx.strokeStyle = ton;
-  ctx.fillStyle = ton;
-  ctx.lineWidth = 6;
-  for (const [x, y, r] of [[58, 56, 18], [344, 300, 12], [52, 318, 9]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); }
-  for (const [x, y, d] of [[352, 66, 10], [36, 190, 8]]) {
-    ctx.beginPath();
-    ctx.moveTo(x - d, y);
-    ctx.lineTo(x + d, y);
-    ctx.moveTo(x, y - d);
-    ctx.lineTo(x, y + d);
-    ctx.stroke();
-  }
-  for (const [x, y, r] of [[310, 30, 5], [372, 176, 5], [110, 350, 5]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
-  ctx.restore();
-
-  // Le portrait : un disque cerclé de crème
+  // Le portrait, à gauche, devant deux grands ronds un ton à côté
   const CX = 196;
   const CY = HAUTEUR / 2;
   const R = 116;
-  ctx.fillStyle = p.nuit;
+  const vers = claire ? '#000000' : '#ffffff';
+  for (const [rayon, part] of [[262, claire ? 0.04 : 0.035], [178, 0.07]]) {
+    ctx.fillStyle = Habillage.meler(hex, vers, part);
+    ctx.beginPath();
+    ctx.arc(CX, CY, rayon, 0, TAU);
+    ctx.fill();
+  }
+  ctx.fillStyle = Habillage.meler(hex, '#000000', 0.28);
   ctx.beginPath();
   ctx.arc(CX, CY, R, 0, TAU);
   ctx.fill();
@@ -134,55 +99,52 @@ async function dessiner({ etiquette, nom, pastilles = [], couleur, image = '', i
     ctx.drawImage(portrait, CX - R, CY - R, R * 2, R * 2);
     ctx.restore();
   } else {
-    ctx.fillStyle = p.creme;
+    ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = police(800, 124);
     ctx.fillText((Habillage.nomAffichable(initiale) || '?').slice(0, 1), CX, CY + 6);
   }
-  ctx.strokeStyle = p.creme;
+  ctx.strokeStyle = encre;
   ctx.lineWidth = 10;
   ctx.beginPath();
   ctx.arc(CX, CY, R, 0, TAU);
   ctx.stroke();
 
   // À droite : l'étiquette, le grand nom, puis les pastilles
-  const X = 486;
+  const X = 400;
   const PLACE = LARGEUR - X - 56;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.font = police(700, 28);
-  ctx.fillStyle = accent;
-  ecrireEspace(ctx, tronquer(ctx, String(etiquette || '').toUpperCase(), PLACE * 0.7), X + 2, 86, 3);
+  ctx.font = police(700, 26);
+  ctx.fillStyle = douce;
+  ecrireEspace(ctx, tronquer(ctx, String(etiquette || '').toUpperCase(), PLACE * 0.7), X + 2, 104, 3.5);
   const titre = String(nom || '').toUpperCase();
-  let taille = 92;
+  let taille = 88;
   ctx.font = police(800, taille);
-  while (taille > 46 && ctx.measureText(titre).width > PLACE) {
+  while (taille > 44 && ctx.measureText(titre).width > PLACE) {
     taille -= 4;
     ctx.font = police(800, taille);
   }
-  ctx.fillStyle = p.creme;
-  ctx.fillText(tronquer(ctx, titre, PLACE), X, 178 - (92 - taille) * 0.3);
-  rectArrondi(ctx, X + 2, 202, 58, 10, 5);
-  ctx.fillStyle = accent;
-  ctx.fill();
+  ctx.fillStyle = encre;
+  ctx.fillText(tronquer(ctx, titre, PLACE), X, 192 - (88 - taille) * 0.3);
 
   // Les pastilles : sur une ligne, puis une seconde si elles ne tiennent pas
   ctx.font = police(500, 28);
   let px = X;
-  let py = 238;
+  let py = 226;
   for (const mot of pastilles.filter(Boolean).slice(0, 6)) {
     const ecrit = tronquer(ctx, String(mot), PLACE - 48);
     const large = ctx.measureText(ecrit).width + 44;
     if (px + large > X + PLACE) {
-      if (py > 238) break;
+      if (py > 226) break;
       px = X;
       py += 62;
     }
     rectArrondi(ctx, px, py, large, 52, 26);
-    ctx.fillStyle = p.carte;
+    ctx.fillStyle = claire ? 'rgba(28, 26, 33, 0.12)' : 'rgba(255, 255, 255, 0.16)';
     ctx.fill();
-    ctx.fillStyle = p.creme;
+    ctx.fillStyle = encre;
     ctx.fillText(ecrit, px + 22, py + 36);
     px += large + 14;
   }
@@ -191,7 +153,6 @@ async function dessiner({ etiquette, nom, pastilles = [], couleur, image = '', i
 
 /** Un nombre, ses milliers séparés d'une espace : 12 345 */
 const nombre = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-const pluriel = (n, mot) => `${nombre(n)} ${mot}${n > 1 ? 's' : ''}`;
 
 /** La carte de bienvenue d'un membre : son avatar, son nom, son rang d'arrivée */
 function bienvenue(membre, { couleur } = {}) {
@@ -207,24 +168,4 @@ function bienvenue(membre, { couleur } = {}) {
   });
 }
 
-/** La carte d'un serveur : son icône, son nom, ses chiffres */
-function serveur(guild, { couleur } = {}) {
-  const salons = [...guild.channels.cache.values()].filter((s) => s.type !== 4).length;
-  const annee = guild.createdTimestamp ? new Date(guild.createdTimestamp).getUTCFullYear() : 0;
-  return dessiner({
-    etiquette: 'Le serveur',
-    nom: Habillage.nomAffichable(guild.name) || 'Ce serveur',
-    pastilles: [
-      guild.memberCount ? pluriel(guild.memberCount, 'membre') : '',
-      pluriel(salons, 'salon'),
-      pluriel(Math.max(guild.roles.cache.size - 1, 0), 'rôle'),
-      guild.premiumSubscriptionCount ? pluriel(guild.premiumSubscriptionCount, 'boost') : '',
-      annee ? `Depuis ${annee}` : '',
-    ],
-    couleur,
-    image: guild.iconURL?.({ extension: 'png', size: 256, forceStatic: true }) || '',
-    initiale: guild.name,
-  });
-}
-
-module.exports = { LARGEUR, HAUTEUR, dessiner, bienvenue, serveur };
+module.exports = { LARGEUR, HAUTEUR, dessiner, bienvenue };

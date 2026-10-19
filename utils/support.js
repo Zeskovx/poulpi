@@ -32,43 +32,51 @@ const estLeSupport = (guildId) => Boolean(config.support?.serveur) && guildId ==
 /**
  * `apart` : affiché à part dans la liste des membres ; `pouvoirs` : ses permissions de
  * serveur (les autres rôles n'en ont aucune : ce sont des étiquettes) ; `sous` : le rôle
- * gardé (GARDES) juste sous lequel il se range. Comme sur les serveurs de support des
- * grands bots : une équipe par étages, des remerciements, et des notifications à la carte.
+ * gardé (GARDES) juste sous lequel il se range ; `avant` : ses anciens noms (un rôle qui
+ * les porte encore est repris, puis renommé). Comme sur les serveurs de support des grands
+ * bots : une équipe par étages, des remerciements, et des notifications à la carte.
+ * Les couleurs (5.0) vont ensemble : le rose du logo pour l'équipe, une teinte franche par
+ * étage, des tons clairs pour les remerciements, un gris bleuté pour les membres.
  */
 const ROLES = [
   // Toute l'équipe le porte, les supports en essai compris : il ouvre les salons de l'équipe et les tickets
-  { cle: 'equipe', nom: '🐙 Équipe Poulpi', couleur: 0xf0795a, apart: true, pouvoirs: ['ManageMessages', 'ModerateMembers', 'ManageThreads'] },
+  { cle: 'equipe', nom: '🐙 Équipe Poulpi', couleur: 0xe8546b, apart: true, pouvoirs: ['ManageMessages', 'ModerateMembers', 'ManageThreads'] },
   // Les nouveaux du support, le temps de faire leurs preuves (avec « Équipe Poulpi »)
-  { cle: 'essai', nom: '🌱 Support en essai', couleur: 0xb5d99c, apart: true, sous: '🎫 Support' },
+  { cle: 'essai', nom: '🌱 Support en essai', couleur: 0x9fe6bf, apart: true, sous: '🎧 Support' },
   // Des remerciements, donnés à la main par l'équipe
-  { cle: 'chasseur', nom: '🐞 Chasseur de bugs', couleur: 0xe9a23b },
-  { cle: 'contributeur', nom: '🏆 Contributeur', couleur: 0xd98bb8 },
+  { cle: 'chasseur', nom: '🐞 Chasseur de bugs', couleur: 0xffd166 },
+  { cle: 'contributeur', nom: '🏆 Contributeur', couleur: 0x5fd3e8 },
   // Pris dans #notifications, comme les rôles qui suivent : il ouvre la catégorie « Bêta »
-  { cle: 'testeur', nom: '🧪 Testeurs', couleur: 0x6fc2b0 },
-  { cle: 'membre', nom: '✅ Membre', couleur: 0x70af5c },
+  { cle: 'testeur', nom: '🧪 Testeurs', couleur: 0x8fe3d0 },
+  { cle: 'membre', nom: '🫧 Membre', avant: '✅ Membre', couleur: 0xb7c3d0 },
   // Les notifications : chacun les prend ou les rend dans #notifications
-  { cle: 'annonces', nom: '📢 Annonces' },
-  { cle: 'maj', nom: '🆕 Mises à jour' },
-  { cle: 'statut', nom: '🟢 Statut' },
+  { cle: 'annonces', nom: '📣 Annonces', avant: '📢 Annonces' },
+  { cle: 'maj', nom: '🚀 Mises à jour', avant: '🆕 Mises à jour' },
+  { cle: 'statut', nom: '📡 Statut', avant: '🟢 Statut' },
   { cle: 'giveaways', nom: '🎁 Giveaways' },
 ];
 
 /**
  * Les rôles d'AVANT que le serveur garde, sous un nouveau nom et à une couleur de Poulpi.
- * `avant` : son nom du temps de BASE. Dans l'ordre où ils sont rangés, du haut vers le bas.
+ * `avant` : ses noms d'avant (celui du temps de BASE, puis ceux des versions précédentes).
+ * Dans l'ordre où ils sont rangés, du haut vers le bas.
  */
 const GARDES = [
-  { avant: '👑 Owner', nom: '👑 Fondateur', couleur: 0xf2c744, apart: true },
+  { avant: ['👑 Owner', '👑 Fondateur'], nom: '💎 Fondateur', couleur: 0xffc24b, apart: true },
   // Le rôle à part du bot BASE devient celui de Poulpi, qui le reçoit
-  { avant: '🔮 Base Industrie', nom: '🐙 Poulpi', couleur: 0xf0795a, apart: true, pourLeBot: true },
-  { avant: '🛡️ Admins', nom: '🛡️ Administration', couleur: 0xe2554a, apart: true },
-  { avant: '📆 Développeur', nom: '💻 Développement', couleur: 0x5aa9d6, apart: true },
-  { avant: '🎖️ Modérateurs', nom: '🛟 Modération', couleur: 0x70af5c, apart: true },
-  { avant: '👕 Support', nom: '🎫 Support', couleur: 0xf7a189, apart: true },
-  { avant: '🪄 Gestion Partenariats', nom: '🤝 Responsable des partenariats', couleur: 0x9b7fd4 },
-  { avant: '🎫 Partner', nom: '🤝 Partenaire', couleur: 0xb9a3e3 },
-  { avant: '🧠 Bots', nom: '🤖 Bots', couleur: 0x6d8395, apart: true },
+  { avant: '🔮 Base Industrie', nom: '🐙 Poulpi', couleur: 0xe8546b, apart: true, pourLeBot: true },
+  { avant: ['🛡️ Admins', '🛡️ Administration'], nom: '⚡ Administration', couleur: 0xff5c5c, apart: true },
+  { avant: ['📆 Développeur', '💻 Développement'], nom: '🛠️ Développement', couleur: 0x4da3ff, apart: true },
+  { avant: ['🎖️ Modérateurs', '🛟 Modération'], nom: '🚨 Modération', couleur: 0xff8c42, apart: true },
+  { avant: ['👕 Support', '🎫 Support'], nom: '🎧 Support', couleur: 0x2ecc8f, apart: true },
+  // Les partenariats : la pièce de puzzle, comme partout ailleurs (plus de poignée de main)
+  { avant: ['🪄 Gestion Partenariats', '🤝 Responsable des partenariats'], nom: '🧩 Responsable des partenariats', couleur: 0xa77bff },
+  { avant: ['🎫 Partner', '🤝 Partenaire'], nom: '🧩 Partenaire', couleur: 0xcbb2ff },
+  { avant: '🧠 Bots', nom: '🤖 Bots', couleur: 0x7f8c9b, apart: true },
 ];
+
+/** Tous les noms d'un rôle, d'une catégorie ou d'un salon du plan : le nouveau, puis ceux d'avant */
+const nomsDe = (prevu) => [prevu.nom, ...[].concat(prevu.avant || [])];
 
 /**
  * Les bots que Matteo a choisi de retirer du serveur (11/10/2026), au nom de leur compte ou à
@@ -178,8 +186,8 @@ const PLAN = [
     { cle: 'giveaways', nom: '🎁・giveaways', acces: 'lecture', sujet: 'Les giveaways du serveur.' },
     { cle: 'vocal', nom: '🔊 Salon vocal', type: 'vocal', acces: 'vocal' },
   ] },
-  { cle: 'partenaires', nom: '🤝 Partenaires', acces: 'lecture', salons: [
-    { cle: 'partenariats', nom: '🤝・partenariats', sujet: 'Proposer un partenariat avec Poulpi.' },
+  { cle: 'partenaires', nom: '🧩 Partenaires', avant: '🤝 Partenaires', acces: 'lecture', salons: [
+    { cle: 'partenariats', nom: '🧩・partenariats', avant: '🤝・partenariats', sujet: 'Proposer un partenariat avec Poulpi.' },
     { cle: 'nosPartenaires', nom: '📑・nos-partenaires', sujet: 'Les serveurs et les projets partenaires de Poulpi.' },
   ] },
   // Les testeurs seulement : ils prennent leur rôle dans #notifications
@@ -212,16 +220,18 @@ const typeDe = (salon) => (salon.type === 'vocal' ? ChannelType.GuildVoice : Cha
 const VARIANTE = new RegExp(String.fromCharCode(0xfe0f), 'g');
 const lisse = (nom) => String(nom ?? '').normalize('NFC').replace(VARIANTE, '').toLowerCase();
 const memeNom = (a, b) => lisse(a) === lisse(b);
+/** Ce nom est-il celui du rôle, de la catégorie ou du salon du plan, ou l'un de ses noms d'avant ? */
+const porteLeNom = (nom, prevu) => nomsDe(prevu).some((n) => memeNom(nom, n));
 
 /** Une catégorie du plan, si elle existe déjà sur le serveur */
-const categorieExistante = (guild, nom) => guild.channels.cache.find((s) => s.type === ChannelType.GuildCategory && memeNom(s.name, nom)) || null;
+const categorieExistante = (guild, prevue) => guild.channels.cache.find((s) => s.type === ChannelType.GuildCategory && porteLeNom(s.name, prevue)) || null;
 
 /** Un salon du plan, s'il existe déjà dans sa catégorie */
 function salonExistant(guild, prevu, categorie) {
   if (!categorie) return null;
   const type = typeDe(prevu);
   return guild.channels.cache.find((s) => s.type === type && s.parentId === categorie.id
-    && (prevu.cle === 'compteur' ? EST_LE_COMPTEUR.test(s.name) : memeNom(s.name, prevu.nom))) || null;
+    && (prevu.cle === 'compteur' ? EST_LE_COMPTEUR.test(s.name) : porteLeNom(s.name, prevu))) || null;
 }
 
 /** Les salons d'avant : ni ceux du plan, ni un ticket ouvert, ni déjà rangés */
@@ -243,7 +253,7 @@ function apercu(guild) {
   let categories = 0;
   let salons = 0;
   for (const c of PLAN) {
-    const categorie = categorieExistante(guild, c.nom);
+    const categorie = categorieExistante(guild, c);
     if (categorie) gardes.add(categorie.id); else categories++;
     for (const s of c.salons) {
       const salon = salonExistant(guild, s, categorie);
@@ -251,7 +261,7 @@ function apercu(guild) {
     }
   }
   return {
-    roles: ROLES.filter((r) => !guild.roles.cache.some((x) => memeNom(x.name, r.nom) && !x.managed)).length,
+    roles: ROLES.filter((r) => !guild.roles.cache.some((x) => porteLeNom(x.name, r) && !x.managed)).length,
     categories,
     salons,
     anciens: anciens(guild, gardes).length,
@@ -276,8 +286,11 @@ async function construire(guild, { ranger = true, dire = () => {} } = {}) {
   // 1. Les rôles. Sans eux, les permissions des salons ne voudraient rien dire : un refus arrête tout.
   await dire('Je crée les rôles…');
   for (const r of ROLES) {
-    let role = guild.roles.cache.find((x) => memeNom(x.name, r.nom) && !x.managed);
-    if (role) bilan.repris++;
+    let role = guild.roles.cache.find((x) => porteLeNom(x.name, r) && !x.managed);
+    if (role) {
+      bilan.repris++;
+      if (role.name !== r.nom) await role.edit({ name: r.nom, ...(r.couleur ? { color: r.couleur } : {}), reason: RAISON }).catch((e) => noter(`le nom du rôle ${role.name}`, e));
+    }
     else {
       role = await guild.roles.create({
         name: r.nom,
@@ -295,8 +308,11 @@ async function construire(guild, { ranger = true, dire = () => {} } = {}) {
   // 2. Les catégories et leurs salons
   await dire('Je crée les catégories et les salons…');
   for (const c of PLAN) {
-    let categorie = categorieExistante(guild, c.nom);
-    if (categorie) bilan.repris++;
+    let categorie = categorieExistante(guild, c);
+    if (categorie) {
+      bilan.repris++;
+      if (categorie.name !== c.nom) await categorie.setName(c.nom, RAISON).catch((e) => noter(`le nom de la catégorie ${categorie.name}`, e));
+    }
     else {
       try {
         categorie = await guild.channels.create({ name: c.nom, type: ChannelType.GuildCategory, permissionOverwrites: permissions(c.acces, guild, bilan.roles), reason: RAISON });
@@ -309,7 +325,10 @@ async function construire(guild, { ranger = true, dire = () => {} } = {}) {
     bilan.categories[c.cle] = categorie;
     for (const s of c.salons) {
       let salon = salonExistant(guild, s, categorie);
-      if (salon) bilan.repris++;
+      if (salon) {
+        bilan.repris++;
+        if (s.cle !== 'compteur' && !memeNom(salon.name, s.nom)) await salon.setName(s.nom, RAISON).catch((e) => noter(`le nom du salon ${salon.name}`, e));
+      }
       else {
         try {
           salon = await guild.channels.create({
@@ -339,7 +358,7 @@ async function construire(guild, { ranger = true, dire = () => {} } = {}) {
     let archive = archives.find((a) => a.place > 0);
     for (let n = archives.length; !archive; n++) {
       const nom = nomDesArchives(n);
-      const categorie = categorieExistante(guild, nom)
+      const categorie = categorieExistante(guild, { nom })
         || (await guild.channels.create({ name: nom, type: ChannelType.GuildCategory, permissionOverwrites: permissions('archives', guild, bilan.roles), reason: RAISON }));
       const place = PAR_CATEGORIE - [...guild.channels.cache.values()].filter((s) => s.parentId === categorie.id).length;
       archives.push({ categorie, place });
@@ -404,7 +423,7 @@ async function construire(guild, { ranger = true, dire = () => {} } = {}) {
 function salonDuPlan(guild, cle) {
   for (const c of PLAN) {
     const prevu = c.salons.find((s) => s.cle === cle);
-    if (prevu) return salonExistant(guild, prevu, categorieExistante(guild, c.nom));
+    if (prevu) return salonExistant(guild, prevu, categorieExistante(guild, c));
   }
   return null;
 }
@@ -429,8 +448,8 @@ function etatDesRoles(guild) {
   const etat = { gardes: [], prevus: [], inutiles: [], horsDePortee: [] };
   for (const role of guild.roles.cache.values()) {
     if (role.id === guild.id || role.managed) continue;
-    const garde = GARDES.find((g) => memeNom(role.name, g.avant) || memeNom(role.name, g.nom));
-    const prevu = ROLES.find((r) => memeNom(role.name, r.nom));
+    const garde = GARDES.find((g) => porteLeNom(role.name, g));
+    const prevu = ROLES.find((r) => porteLeNom(role.name, r));
     const aPortee = role.comparePositionTo(sommet) < 0;
     if (!garde && !prevu && moi.roles.cache.has(role.id)) continue; // un rôle que le bot porte lui-même reste tel quel
     if (!aPortee) etat.horsDePortee.push(role);
@@ -511,7 +530,7 @@ async function supprimerLesRoles(guild) {
 function etatDesArchives(guild) {
   const tous = [...guild.channels.cache.values()];
   const archives = tous.filter(estUneArchive);
-  const duPlan = PLAN.map((c) => c.nom);
+  const duPlan = PLAN.flatMap(nomsDe);
   const vides = tous.filter((s) => s.type === ChannelType.GuildCategory && !estUneArchive(s)
     && !duPlan.some((nom) => memeNom(s.name, nom)) && !tous.some((x) => x.parentId === s.id));
   return { salons: tous.filter((s) => archives.some((a) => a.id === s.parentId)), categories: [...vides, ...archives] };
@@ -577,13 +596,13 @@ async function retirerLesBots(guild) {
 function retrouver(guild) {
   const roles = {};
   for (const r of ROLES) {
-    const role = guild.roles.cache.find((x) => memeNom(x.name, r.nom) && !x.managed);
+    const role = guild.roles.cache.find((x) => porteLeNom(x.name, r) && !x.managed);
     if (role) roles[r.cle] = role;
   }
   const categories = {};
   const salons = {};
   for (const c of PLAN) {
-    const categorie = categorieExistante(guild, c.nom);
+    const categorie = categorieExistante(guild, c);
     if (!categorie) continue;
     categories[c.cle] = categorie;
     for (const s of c.salons) {
