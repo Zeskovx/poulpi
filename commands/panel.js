@@ -12,7 +12,7 @@
 //
 //  Le panneau n'a rien à lui : chaque bouton est celui du panneau d'origine
 //  (« ticket:o », « sig:o », « part:o »…), traité par son propre fichier. Un
-//  réglage changé avec /config vaut donc aussitôt pour lui aussi. Son texte
+//  réglage changé avec /poulpi vaut donc aussitôt pour lui aussi. Son texte
 //  se change par clic droit > Applications > Modifier l'embed.
 //
 //  Rien n'est gardé par le bot : le choix de l'admin tient dans le menu du
@@ -64,7 +64,7 @@ const SERVICES = [
     icone: 'alerte',
     titre: 'Signaler un membre',
     texte: () => "Quelqu'un pose problème ? Ton signalement arrive à l'équipe, et reste entre vous.",
-    // Le texte du bouton choisi avec /config (« Signalement ») vaut aussi ici
+    // Le texte du bouton choisi avec /poulpi (« Signalement ») vaut aussi ici
     bouton: (reglages) => ({ id: 'sig:o', libelle: (reglages.signalement.bouton || Signalement.DEFAUTS.bouton).slice(0, 80), style: ButtonStyle.Danger }),
     indisponible: Signalement.indisponible,
   },
@@ -211,23 +211,36 @@ async function cocher(interaction) {
 
 /* Le bouton « Poser le panneau ici » : « panel:p » */
 async function poser(interaction) {
+  const voulus = coches(interaction.message);
+  if (!voulus.length) {
+    await refuser(interaction, 'Coche au moins un service dans le menu, puis reclique.');
+    return;
+  }
+  await poserServices(interaction, voulus);
+}
+
+/**
+ * Pose le panneau avec ces services, s'ils sont prêts : le bouton « Poser le panneau ici », et
+ * la boîte à idées de /poulpi (le seul service « suggestions »).
+ */
+async function poserServices(interaction, voulus) {
   const probleme = empechement(interaction);
   if (probleme) {
     await refuser(interaction, probleme);
     return;
   }
   // Un réglage a pu changer depuis l'ouverture du menu : seuls les services encore prêts sont posés
-  const { prets } = etat(interaction);
-  const voulus = coches(interaction.message);
+  const { prets, absents } = etat(interaction);
   const retenus = prets.filter((s) => voulus.includes(s.cle));
   if (!retenus.length) {
-    await refuser(interaction, 'Coche au moins un service dans le menu, puis reclique.');
+    const raisons = absents.filter(({ service }) => voulus.includes(service.cle)).map(({ service, raison }) => `> ${E(service.icone)} **${service.nom}** : ${raison}.`);
+    await refuser(interaction, raisons.length ? ['Ce n\'est pas encore prêt sur ce serveur :', ...raisons].join('\n') : 'Coche au moins un service dans le menu, puis reclique.');
     return;
   }
   const { reglages, channel: salon } = interaction;
   await accuserLeClic(interaction);
   try {
-    await Habillage.envoyer(salon, panneau(reglages, retenus.map((s) => s.cle)), { reglages, motif: 'panneau' });
+    await Habillage.envoyer(salon, panneau(reglages, retenus.map((s) => s.cle)), { reglages, motif: retenus.length === 1 && retenus[0].cle === 'suggestions' ? 'idees' : 'panneau' });
   } catch (e) {
     await refuser(interaction, expliquer(e, "Le panneau n'a pas pu être posé."));
     return;
@@ -235,10 +248,11 @@ async function poser(interaction) {
   await remplacer(interaction, {
     content: [
       `${E('ok')} Panneau posé, avec : ${retenus.map((s) => `${E(s.icone)} ${s.nom}`).join(' · ')}.`,
-      '> Chaque bouton fait ce que ferait son panneau séparé. Les réglages restent ceux de `/config`.',
+      '> Chaque bouton fait ce que ferait son panneau séparé. Les réglages restent ceux de `/poulpi` (menu « Régler »).',
       'Pour changer son texte : clic droit dessus > Applications > Modifier l\'embed. Pour le retirer : supprime le message.',
       Habillage.manque(reglages, salon),
     ].filter(Boolean).join('\n'),
+    embeds: [],
     components: [],
   });
 }
@@ -252,8 +266,11 @@ async function aiguiller(interaction, [action]) {
 }
 
 module.exports = {
-  commandes: [{ data, execute, categorie: 'Panneaux' }],
+  // Plus de commande « / » : on le pose depuis /poulpi (« Poser ici… »)
+  commandes: [],
   composants: { panel: aiguiller },
+  execute,
+  poserServices,
   SERVICES,
   panneau,
   coches,

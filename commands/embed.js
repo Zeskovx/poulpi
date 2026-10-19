@@ -7,7 +7,7 @@
 //                        rouvre le même formulaire, déjà rempli
 //
 //  Sans couleur écrite dans le formulaire, l'encart prend celle du serveur
-//  (/config (« Couleur des encarts »)), et son pied est celui du serveur (/config (« Pied des encarts »)).
+//  (/poulpi (« Couleur des encarts »)), et son pied est celui du serveur (/config (« Pied des encarts »)).
 //  Il porte en haut une bannière au nom du serveur (l'option « banniere »
 //  l'enlève) et, sans image, finit par le trait du bot (utils/habillage.js).
 //  Pour une bannière « Annonce », « Événement »… : /annonce
@@ -48,7 +48,7 @@ const MAX_BOUTONS = 5;
 const PROTEGES = {
   [MARQUES.giveaway]: 'Un giveaway ne se modifie pas. Pour le finir : clic droit > Applications > Terminer le giveaway.',
   [MARQUES.giveawayFini]: 'Un giveaway ne se modifie pas.',
-  [MARQUES.piege]: "Le panneau d'un salon piège ne se modifie pas : il doit toujours prévenir qu'écrire ici vaut un bannissement. Pour enlever le piège : `/panel-piege`.",
+  [MARQUES.piege]: "Le panneau d'un salon piège ne se modifie pas : il doit toujours prévenir qu'écrire ici vaut un bannissement. Pour enlever le piège : `/poulpi` > « Poser ici… » > Retirer le salon piège.",
   [MARQUES.presentation]: 'Une présentation ne se modifie pas ici : son auteur la change avec le bouton « Se présenter ».',
   [MARQUES.presentations]: 'Le panneau des présentations ne se modifie pas : il est reposé sous chaque nouvelle fiche.',
   [MARQUES.suggestion]: 'Une suggestion ne se modifie pas : le staff change son statut avec les boutons sous l\'idée.',
@@ -235,7 +235,7 @@ async function formulaireEnvoye(interaction, [action, salonId, cible, banniere])
         await refuser(interaction, 'Ce message a déjà ses cinq rangées de boutons : retire des boutons-liens.');
         return;
       }
-      // Le message garde sa bannière ; le trait suit ce que le serveur a choisi (/config (« Images des encarts »))
+      // Le message garde sa bannière ; le trait suit ce que le serveur a choisi (/poulpi (« Images des encarts »))
       await Habillage.modifier(message, { embeds: [embed], components: [...autres, ...rangeeDe(boutons)] }, { avecTrait: Habillage.mode(interaction.reglages) !== 'aucune' });
       await direEnPrive(interaction, `${E('ok')} Encart modifié : ${message.url}`);
       return;
@@ -294,7 +294,9 @@ const modifier = {
 };
 
 module.exports = {
-  commandes: [{ data, execute, categorie: 'Serveur' }, modifier],
+  // Plus de commande « / » (tout passe par /poulpi) ; le menu du clic droit reste
+  commandes: [modifier],
+  execute,
   composants: { embed: formulaireEnvoye },
   formulaire,
   encart,

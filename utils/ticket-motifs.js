@@ -68,7 +68,7 @@ const MOTIFS = {
     resume: 'Quelque chose ne marche pas comme prévu.',
     formulaire: 'Signaler un bug',
     questions: [
-      { id: 'commande', label: 'Quelle commande, ou quel bouton ?', max: 100, exemple: '/ticket-panel, le bouton « Fermer »…' },
+      { id: 'commande', label: 'Quelle commande, ou quel bouton ?', max: 100, exemple: '/poulpi, le bouton « Fermer »…' },
       { id: 'demande', label: 'Ce qui se passe, et ce que tu attendais', long: true, min: 20, max: 1000, exemple: "Ce que tu as fait, le message d'erreur, depuis quand…" },
     ],
     accueil: "Merci ! L'équipe regarde, et te tient au courant ici.",

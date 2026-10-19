@@ -2,7 +2,7 @@
 //  encarts.js — des encarts aux couleurs de chaque serveur
 //
 //  Tous les encarts du bot passent par ici : ils prennent la couleur
-//  choisie avec /config (« Couleur des encarts »), et le pied choisi avec /config (« Pied des encarts »).
+//  choisie avec /poulpi (« Couleur des encarts »), et le pied choisi avec /config (« Pied des encarts »).
 //  Sans réglage : la couleur du bot (config.js), et pas de pied.
 //
 //  Certains encarts portent une MARQUE au début de leur pied : c'est elle
@@ -30,7 +30,7 @@ const MARQUES = {
   ticket: 'Ticket', // le message d'ouverture d'un ticket ou d'un partenariat
 };
 
-/** La couleur des encarts de ce serveur : celle de /config (« Couleur des encarts »), sinon celle du bot */
+/** La couleur des encarts de ce serveur : celle de /poulpi (« Couleur des encarts »), sinon celle du bot */
 const couleur = (reglages) => reglages?.couleur ?? config.couleur;
 
 /** Le pied d'un encart : sa marque, puis le pied choisi par le serveur (null s'il n'y a ni l'un ni l'autre) */

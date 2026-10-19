@@ -2,7 +2,8 @@
 //   POULPI — Fichier principal
 //
 //   Un bot que n'importe quel serveur peut inviter, et que chaque serveur
-//   règle à son goût avec /config.
+//   règle à son goût avec /poulpi, sa seule commande (le tableau de bord :
+//   poser un panneau, régler le serveur).
 //
 //   Ce qu'il garde : les RÉGLAGES de chaque serveur, rangés par identifiant
 //   de serveur dans MongoDB (utils/reglages.js). Rien sur les membres : ni
@@ -17,9 +18,9 @@
 //   moment de sa fermeture (utils/transcription.js). Pour cela, il lui faut
 //   l'accès « Message Content Intent » sur le portail des développeurs.
 //
-//   Ajouter une commande ou un système : un fichier dans commands/. Il est
-//   chargé tout seul (utils/chargement.js), déclaré à Discord au démarrage,
-//   et rangé dans /help.
+//   Ajouter un système : un fichier dans commands/ (ses boutons, menus et
+//   formulaires sont chargés tout seuls par utils/chargement.js), et une
+//   ligne dans le menu « Poser ici… » de commands/poulpi.js.
 // ============================================
 require('dotenv').config();
 const path = require('node:path');
@@ -73,7 +74,7 @@ function afficherStatut() {
   const n = client.guilds.cache.size;
   client.user.setPresence({
     status: 'online',
-    activities: [{ name: 'statut', type: ActivityType.Custom, state: `/help | ${n} serveur${n > 1 ? 's' : ''}` }],
+    activities: [{ name: 'statut', type: ActivityType.Custom, state: `/poulpi | ${n} serveur${n > 1 ? 's' : ''}` }],
   });
 }
 
@@ -162,11 +163,6 @@ async function surInteraction(interaction) {
       // Une commande réservée au serveur de support ne tourne nulle part ailleurs
       if (commande.reservee && !Support.estLeSupport(interaction.guildId)) {
         await refuser(interaction, 'Cette commande ne sert que sur le serveur de support de Poulpi.');
-        return;
-      }
-      // /config (« Commandes ») : un serveur peut désactiver une commande chez lui
-      if (interaction.isChatInputCommand() && interaction.commandName !== 'config' && interaction.reglages.commandesCoupees.includes(interaction.commandName)) {
-        await refuser(interaction, 'Cette commande est désactivée sur ce serveur par ses admins.');
         return;
       }
       await commande.execute(interaction);

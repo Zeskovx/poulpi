@@ -13,14 +13,14 @@
 //  4. L'équipe tranche avec ses boutons : « Partenariat validé » (la pub
 //     du partenaire est publiée dans le salon choisi), « Refusé », « Fermer ».
 //
-//  Tout se règle avec /config (« Partenariats ») : le règlement, la pub (texte,
+//  Tout se règle avec /poulpi (« Partenariats ») : le règlement, la pub (texte,
 //  lien d'invitation, image), le salon de publication, le rôle de
 //  l'équipe, la catégorie des tickets, le titre et la couleur du panneau.
 //  Sans règlement ou sans pub, le bot ne plante pas : il dit à l'admin
 //  quoi régler.
 //
 //  L'ouverture, la validation et la fermeture laissent chacune une ligne
-//  dans le salon des logs du serveur (/config (« Logs de modération »)).
+//  dans le salon des logs du serveur (/poulpi (« Logs de modération »)).
 //
 //  Rien n'est gardé par le bot : le ticket est reconnu au sujet de son
 //  salon, et la pub du partenaire est relue dans le message où le bot l'a
@@ -70,7 +70,7 @@ function manques(reglages) {
 /** La phrase à dire quand le partenariat n'est pas prêt : à un admin, quoi régler ; à un membre, qui prévenir */
 function pasPret(interaction) {
   if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) return "Les partenariats ne sont pas encore ouverts sur ce serveur. Préviens un admin.";
-  return `Avant d'ouvrir les partenariats, il me faut ${manques(interaction.reglages).join(' et ')}. Tout s'écrit avec \`/config\` (réglage « Partenariats »), dans des formulaires.`;
+  return `Avant d'ouvrir les partenariats, il me faut ${manques(interaction.reglages).join(' et ')}. Tout s'écrit avec \`/poulpi\` (réglage « Partenariats »), dans des formulaires.`;
 }
 
 /** La pub du serveur, telle qu'elle part : son texte, puis son lien d'invitation s'il n'y est pas déjà écrit */
@@ -110,7 +110,7 @@ function panneau(reglages, guild) {
 /** Pourquoi les partenariats ne peuvent pas figurer sur le panneau de /panel ('' s'ils le peuvent) */
 function indisponible(interaction) {
   const manque = manques(interaction.reglages);
-  if (manque.length) return `écris d'abord ${manque.join(' et ')} avec \`/config\` (réglage « Partenariats »)`;
+  if (manque.length) return `écris d'abord ${manque.join(' et ')} avec \`/poulpi\` (réglage « Partenariats »)`;
   if (!interaction.guild.members.me?.permissions.has(PermissionFlagsBits.ManageChannels)) return 'il me manque la permission « Gérer les salons »';
   return '';
 }
@@ -135,7 +135,7 @@ async function execute(interaction) {
   }
   const manque = manques(interaction.reglages);
   if (manque.length) {
-    await refuser(interaction, `Avant de poser ce panneau, il me faut ${manque.join(' et ')}. Tout s'écrit avec \`/config\` (réglage « Partenariats »), dans des formulaires.`);
+    await refuser(interaction, `Avant de poser ce panneau, il me faut ${manque.join(' et ')}. Tout s'écrit avec \`/poulpi\` (réglage « Partenariats »), dans des formulaires.`);
     return;
   }
   if (!interaction.guild.members.me?.permissions.has(PermissionFlagsBits.ManageChannels)) {
@@ -167,7 +167,7 @@ async function execute(interaction) {
       publication
         ? `> ${E('encart')} « Partenariat validé » publie la pub du partenaire dans ${publication}.`
         : `> ${E('encart')} Aucun salon de publication n'est réglé : « Partenariat validé » ne publiera rien.`,
-      'Pour changer tout ça : `/config` (réglage « Partenariats »).',
+      'Pour changer tout ça : `/poulpi` (réglage « Partenariats »).',
       Habillage.manque(interaction.reglages, salon),
     ].filter(Boolean).join('\n'),
   );
@@ -450,8 +450,8 @@ async function valider(interaction) {
     });
     if (!publication) {
       await direEnPrive(interaction, reglages.partenariat.salon
-        ? "Je n'ai rien publié : je ne peux pas écrire dans le salon de publication. Publie sa pub toi-même, ou corrige le salon avec `/config` (réglage « Partenariats »)."
-        : "Je n'ai rien publié : aucun salon de publication n'est réglé. Publie sa pub toi-même, ou choisis le salon avec `/config` (réglage « Partenariats »).");
+        ? "Je n'ai rien publié : je ne peux pas écrire dans le salon de publication. Publie sa pub toi-même, ou corrige le salon avec `/poulpi` (réglage « Partenariats »)."
+        : "Je n'ai rien publié : aucun salon de publication n'est réglé. Publie sa pub toi-même, ou choisis le salon avec `/poulpi` (réglage « Partenariats »).");
     }
     await Journal.noter(guild, reglages, {
       titre: `${E('partenaire')} Partenariat validé`,
@@ -485,7 +485,7 @@ async function fermer(interaction) {
   if (!ticket) return;
   const salon = interaction.channel;
   const depuis = Prives.ouvertDepuis(salon);
-  // La transcription, si le serveur l'a demandée (/config (« Tickets »)), est faite avant que le salon disparaisse
+  // La transcription, si le serveur l'a demandée (/poulpi (« Tickets »)), est faite avant que le salon disparaisse
   const copie = await Prives.fermer(interaction, 'Partenariat fermé', {
     note: Transcription.active(interaction.guild, interaction.reglages) ? "Une transcription est remise à l'équipe." : '',
     avant: () => Transcription.pourLeJournal(salon, interaction.reglages, { titre: 'PARTENARIAT', numero: ticket.numero, auteurId: ticket.auteur, fermePar: interaction.user }),
@@ -523,7 +523,9 @@ async function aiguiller(interaction, [action]) {
 }
 
 module.exports = {
-  commandes: [{ data, execute, categorie: 'Panneaux' }],
+  // Plus de commande « / » : tout se pose et se règle depuis /poulpi
+  commandes: [],
+  execute,
   composants: { part: aiguiller },
   SORTE,
   PUB_MAX,

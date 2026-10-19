@@ -17,7 +17,8 @@
 <script type="module">
 const fichiers = await (await fetch('/__fichiers.json')).json();
 const sources = {};
-await Promise.all(fichiers.filter((f) => f.startsWith('utils/emojis')).map(async (f) => { sources[f] = await (await fetch('/' + f)).text(); }));
+// Les dessins, et la mascotte dont l'émoji « poulpi » se sert
+await Promise.all(fichiers.filter((f) => f.startsWith('utils/emojis') || f === 'utils/mascotte.js').map(async (f) => { sources[f] = await (await fetch('/' + f)).text(); }));
 const toile = (l, h) => { const c = document.createElement('canvas'); c.width = l; c.height = h; c.toBuffer = () => c; return c; };
 const charges = {};
 function charger(chemin) {
@@ -29,7 +30,7 @@ function charger(chemin) {
   return module.exports;
 }
 const Atelier = charger('utils/emojis-atelier.js');
-const { DESSINS } = charger('utils/emojis-dessins.js');
+const DESSINS = { ...charger('utils/emojis-dessins.js').DESSINS, ...charger('utils/emojis-dessins-suite.js').DESSINS, ...charger('utils/emojis-dessins-plus.js').DESSINS };
 const seuls = new URLSearchParams(location.search).get('cles');
 const cles = seuls ? seuls.split(',') : Object.keys(DESSINS);
 for (const theme of ['nuit', 'jour']) {

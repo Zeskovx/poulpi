@@ -4,7 +4,7 @@
 //  /panel-signalement   pose le panneau « Signaler » dans le salon
 //
 //  Le système est facultatif : il n'existe que si le serveur a choisi le
-//  salon de son équipe avec /config (« Signalement »). Là se règlent aussi le
+//  salon de son équipe avec /poulpi (« Signalement »). Là se règlent aussi le
 //  rôle à prévenir, le titre, le texte et la couleur du panneau, et le
 //  texte du bouton.
 //
@@ -87,16 +87,16 @@ function nonRegle(interaction) {
   const admin = interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
   if (!admin) return "Le signalement n'est pas disponible pour le moment. Préviens un admin du serveur.";
   return interaction.reglages.signalement.salon
-    ? "Je ne peux plus écrire dans le salon de l'équipe (supprimé, ou il me manque « Voir le salon », « Envoyer des messages » ou « Intégrer des liens »). Corrige-le, ou choisis-en un autre avec `/config` (réglage « Signalement »)."
-    : "Le signalement n'est pas encore réglé sur ce serveur. Choisis d'abord le salon de ton équipe avec `/config` (réglage « Signalement »), puis repose le panneau.";
+    ? "Je ne peux plus écrire dans le salon de l'équipe (supprimé, ou il me manque « Voir le salon », « Envoyer des messages » ou « Intégrer des liens »). Corrige-le, ou choisis-en un autre avec `/poulpi` (réglage « Signalement »)."
+    : "Le signalement n'est pas encore réglé sur ce serveur. Choisis d'abord le salon de ton équipe avec `/poulpi` (réglage « Signalement »), puis repose le panneau.";
 }
 
 /** Pourquoi le signalement ne peut pas figurer sur le panneau de /panel ('' s'il le peut) */
 function indisponible(interaction) {
   if (salonEquipe(interaction)) return '';
   return interaction.reglages.signalement.salon
-    ? 'je ne peux plus écrire dans le salon de ton équipe : corrige-le avec `/config` (réglage « Signalement »)'
-    : "choisis d'abord le salon de ton équipe avec `/config` (réglage « Signalement »)";
+    ? 'je ne peux plus écrire dans le salon de ton équipe : corrige-le avec `/poulpi` (réglage « Signalement »)'
+    : "choisis d'abord le salon de ton équipe avec `/poulpi` (réglage « Signalement »)";
 }
 
 /* ═══════════ /panel-signalement ═══════════ */
@@ -120,8 +120,8 @@ async function execute(interaction) {
   const equipe = salonEquipe(interaction);
   if (!equipe) {
     await refuser(interaction, interaction.reglages.signalement.salon
-      ? "Je ne peux pas écrire dans le salon de l'équipe. Donne-moi « Voir le salon », « Envoyer des messages » et « Intégrer des liens » dedans, ou choisis-en un autre avec `/config` (réglage « Signalement »)."
-      : "Le signalement n'est pas encore réglé sur ce serveur. Choisis d'abord le salon de ton équipe avec `/config` (réglage « Signalement »).");
+      ? "Je ne peux pas écrire dans le salon de l'équipe. Donne-moi « Voir le salon », « Envoyer des messages » et « Intégrer des liens » dedans, ou choisis-en un autre avec `/poulpi` (réglage « Signalement »)."
+      : "Le signalement n'est pas encore réglé sur ce serveur. Choisis d'abord le salon de ton équipe avec `/poulpi` (réglage « Signalement »).");
     return;
   }
   if (!interaction.appPermissions?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
@@ -132,7 +132,7 @@ async function execute(interaction) {
   try {
     await Habillage.envoyer(salon, panneau(interaction.reglages), { reglages: interaction.reglages, motif: 'signalement' });
     const sansImages = Habillage.manque(interaction.reglages, salon);
-    await direEnPrive(interaction, `${E('ok')} Panneau de signalement posé.\n> Les signalements arrivent dans ${equipe}, avec les boutons « Traité » et « Ignorer ».\nPour changer son titre, son texte, sa couleur ou son bouton : \`/config\` (réglage « Signalement »), puis repose le panneau.${sansImages ? `\n${sansImages}` : ''}`);
+    await direEnPrive(interaction, `${E('ok')} Panneau de signalement posé.\n> Les signalements arrivent dans ${equipe}, avec les boutons « Traité » et « Ignorer ».\nPour changer son titre, son texte, sa couleur ou son bouton : \`/poulpi\` (réglage « Signalement »), puis repose le panneau.${sansImages ? `\n${sansImages}` : ''}`);
   } catch (e) {
     await refuser(interaction, expliquer(e, "Le panneau n'a pas pu être posé."));
   }
@@ -356,7 +356,9 @@ async function aiguiller(interaction, [action]) {
 }
 
 module.exports = {
-  commandes: [{ data, execute, categorie: 'Panneaux' }],
+  // Plus de commande « / » : tout se pose et se règle depuis /poulpi
+  commandes: [],
+  execute,
   composants: { sig: aiguiller },
   DEFAUTS,
   AVEC_SELECTEUR,

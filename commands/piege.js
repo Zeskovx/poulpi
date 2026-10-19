@@ -10,7 +10,7 @@
 //                                  panneau est retiré, le sujet nettoyé.
 //
 //  Réservé aux administrateurs. Le staff n'est jamais pris par le piège.
-//  Les alertes arrivent dans le salon des logs (/config (« Logs de modération »)), sinon dans
+//  Les alertes arrivent dans le salon des logs (/poulpi (« Logs de modération »)), sinon dans
 //  le piège lui-même. Rien n'est gardé par le bot : voir utils/piege.js.
 // ─────────────────────────────────────────────────────────────
 
@@ -89,7 +89,7 @@ async function execute(interaction) {
 
   await patienterEnPrive(interaction);
   if (await Piege.piegeDe(salon)) {
-    await direEnPrive(interaction, `${E('interdit')} Ce salon est déjà un piège. Pour l'enlever : \`/panel-piege\` avec l'action « Retirer le piège ».`);
+    await direEnPrive(interaction, `${E('interdit')} Ce salon est déjà un piège. Pour l'enlever : \`/poulpi\` > « Poser ici… » > Retirer le salon piège.`);
     return;
   }
   try {
@@ -104,8 +104,8 @@ async function execute(interaction) {
       `${E('ok')} Ce salon est maintenant un piège.\n` +
         `> Qui y écrit est **banni**, son message et ceux de la dernière heure sont supprimés.\n` +
         `> Le staff (gestion, modération) et les bots ne sont jamais pris.\n` +
-        `> Les alertes arrivent ${logs ? `dans ${logs}, le salon des logs` : 'ici même (choisis un salon avec `/config` (réglage « Logs de modération ») pour les recevoir ailleurs)'}.\n` +
-        `Conseils : place ce salon tout en haut du serveur, laisse tout le monde y écrire, et garde le panneau (sans lui, le piège s'arrête). Pour l'enlever : \`/panel-piege\` avec l'action « Retirer le piège ».`,
+        `> Les alertes arrivent ${logs ? `dans ${logs}, le salon des logs` : 'ici même (choisis un salon avec `/poulpi` (réglage « Logs de modération ») pour les recevoir ailleurs)'}.\n` +
+        `Conseils : place ce salon tout en haut du serveur, laisse tout le monde y écrire, et garde le panneau (sans lui, le piège s'arrête). Pour l'enlever : \`/poulpi\` > « Poser ici… » > Retirer le salon piège.`,
     );
   } catch (e) {
     await refuser(interaction, expliquer(e, "Le piège n'a pas pu être installé."));
@@ -143,7 +143,9 @@ async function traduire(interaction) {
 }
 
 module.exports = {
-  commandes: [{ data, execute, categorie: 'Panneaux' }],
+  // Plus de commande « / » : tout se pose et se règle depuis /poulpi
+  commandes: [],
+  execute,
   composants: { trap: traduire },
   armer,
 };

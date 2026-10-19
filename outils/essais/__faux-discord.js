@@ -14,7 +14,7 @@ export const PermissionFlagsBits = {
   UseExternalEmojis: bit(18), ViewGuildInsights: bit(19), Connect: bit(20), Speak: bit(21), MuteMembers: bit(22),
   DeafenMembers: bit(23), MoveMembers: bit(24), ChangeNickname: bit(26), ManageNicknames: bit(27), ManageRoles: bit(28),
   ManageWebhooks: bit(29), ManageEmojisAndStickers: bit(30), ManageGuildExpressions: bit(30), UseApplicationCommands: bit(31),
-  ManageEvents: bit(33), ManageThreads: bit(34), CreatePublicThreads: bit(35), CreatePrivateThreads: bit(36),SendMessagesInThreads: bit(38), ModerateMembers: bit(40), SendPolls: bit(49),
+  ManageEvents: bit(33), ManageThreads: bit(34), CreatePublicThreads: bit(35), CreatePrivateThreads: bit(36),SendMessagesInThreads: bit(38), ModerateMembers: bit(40), CreateGuildExpressions: bit(43), SendPolls: bit(49),
 };
 
 export class PermissionsBitField {
@@ -53,13 +53,14 @@ export const ButtonStyle = { Primary: 1, Secondary: 2, Success: 3, Danger: 4, Li
 export const TextInputStyle = { Short: 1, Paragraph: 2 };
 export const ComponentType = { ActionRow: 1, Button: 2, StringSelect: 3, TextInput: 4 };
 export const ApplicationCommandType = { ChatInput: 1, User: 2, Message: 3 };
-export const ChannelType = { GuildText: 0, GuildVoice: 2, GuildAnnouncement: 5, PublicThread: 11, PrivateThread: 12, GuildStageVoice: 13, GuildForum: 15 };
+export const ChannelType = { GuildText: 0, GuildVoice: 2, GuildCategory: 4, GuildAnnouncement: 5, PublicThread: 11, PrivateThread: 12, GuildStageVoice: 13, GuildForum: 15 };
 export const PollLayoutType = { Default: 1 };
+export const OverwriteType = { Role: 0, Member: 1, 0: 'Role', 1: 'Member' };
 export const ActivityType = { Playing: 0, Listening: 2, Custom: 4 };
-// Les accès non privilégiés dont le bot se sert. MessageContent (privilégié) n'existe pas ici :
-// le demander ferait échouer les essais.
-export const GatewayIntentBits = { Guilds: 1, GuildVoiceStates: 128, GuildMessages: 512 };
-export const Events = { ClientReady: 'ready', InteractionCreate: 'interactionCreate', GuildCreate: 'guildCreate', GuildDelete: 'guildDelete', MessageCreate: 'messageCreate', Raw: 'raw' };
+// Les accès dont le bot se sert. GuildMembers est privilégié (l'arrivée des membres, pour la bienvenue).
+// MessageContent (lire les messages) n'existe pas ici : le demander ferait échouer les essais.
+export const GatewayIntentBits = { Guilds: 1, GuildMembers: 2, GuildMessages: 512 };
+export const Events = { ClientReady: 'ready', InteractionCreate: 'interactionCreate', GuildCreate: 'guildCreate', GuildDelete: 'guildDelete', GuildMemberAdd: 'guildMemberAdd', MessageCreate: 'messageCreate', Raw: 'raw', Error: 'error', ShardError: 'shardError' };
 export const Options = {
   DefaultMakeCacheSettings: { MessageManager: 200 },
   cacheWithLimits: (reglages) => {
@@ -71,7 +72,25 @@ export const Options = {
   },
 };
 export const OAuth2Scopes = { Bot: 'bot', ApplicationsCommands: 'applications.commands' };
-export const Routes = { currentApplication: () => '/applications/@me' };
+export const Routes = {
+  currentApplication: () => '/applications/@me',
+  applicationCommands: (application) => { exiger(/^[0-9]{17,20}$/.test(String(application)), `identifiant d'application refusé : ${application}`); return `/applications/${application}/commands`; },
+  applicationGuildCommands: (application, serveur) => { exiger(/^[0-9]{17,20}$/.test(String(application)) && /^[0-9]{17,20}$/.test(String(serveur)), 'identifiants refusés'); return `/applications/${application}/guilds/${serveur}/commands`; },
+};
+
+/** Le client REST de deploy-commands.js : note ce qu'on lui fait déclarer */
+export class REST {
+  static appels = [];
+  static refuse = false;
+  setToken(jeton) { exiger(typeof jeton === 'string' && jeton.length > 0, 'REST sans jeton'); this.jeton = jeton; return this; }
+  async put(route, { body }) {
+    exiger(this.jeton, 'REST.put sans jeton');
+    exiger(Array.isArray(body), 'REST.put attend une liste de commandes');
+    if (REST.refuse) throw new Error('Missing Access');
+    REST.appels.push({ route, body, jeton: this.jeton });
+    return body;
+  }
+}
 
 /** « <:nom:id> », « nom:id » ou un émoji standard ➜ { id, name, animated }, comme le vrai */
 function lireEmoji(texte) {
@@ -107,15 +126,17 @@ class OptionDeCommande extends Nommee {
     }
     return this;
   }
+  setAutocomplete(v) { exiger(this.type === 3 && typeof v === 'boolean', 'setAutocomplete hors option de texte'); this.autocomplete = v; return this; }
   addChannelTypes(...types) { exiger(this.type === 7, 'addChannelTypes hors option de salon'); this.channel_types = types.flat(); exiger(this.channel_types.every(Number.isInteger), 'type de salon inconnu'); return this; }
   toJSON() {
     exiger(this.name && this.description, `option sans nom ou sans description (${this.name})`);
-    const { name, description, type, required, choices, max_length, min_length, min_value, max_value, channel_types } = this;
-    return JSON.parse(JSON.stringify({ name, description, type, required, choices, max_length, min_length, min_value, max_value, channel_types }));
+    exiger(!(this.autocomplete && this.choices?.length), `« ${this.name} » : saisie assistée et choix ne vont pas ensemble`);
+    const { name, description, type, required, choices, max_length, min_length, min_value, max_value, channel_types, autocomplete } = this;
+    return JSON.parse(JSON.stringify({ name, description, type, required, choices, max_length, min_length, min_value, max_value, channel_types, autocomplete }));
   }
 }
 
-const AJOUTS = { addStringOption: 3, addIntegerOption: 4, addBooleanOption: 5, addUserOption: 6, addChannelOption: 7, addRoleOption: 8, addNumberOption: 10 };
+const AJOUTS = { addStringOption: 3, addIntegerOption: 4, addBooleanOption: 5, addUserOption: 6, addChannelOption: 7, addRoleOption: 8, addNumberOption: 10, addAttachmentOption: 11 };
 
 class AvecOptions extends Nommee {
   constructor() { super(); this.options = []; }
@@ -183,7 +204,7 @@ export class EmbedBuilder {
   static from(autre) {
     const d = autre.data ? autre.data : {
       title: autre.title ?? undefined, description: autre.description ?? undefined, color: autre.color ?? undefined,
-      footer: autre.footer ? { text: autre.footer.text } : undefined, image: autre.image ? { url: autre.image.url } : undefined,
+      footer: autre.footer ? { text: autre.footer.text } : undefined, image: autre.image ? { url: autre.image.url } : undefined, thumbnail: autre.thumbnail ? { url: autre.thumbnail.url } : undefined,
       timestamp: autre.timestamp ?? undefined, fields: autre.fields ? autre.fields.map((f) => ({ ...f })) : undefined,
     };
     return new EmbedBuilder(JSON.parse(JSON.stringify(d)));
@@ -251,6 +272,32 @@ export class StringSelectMenuBuilder {
   }
 }
 
+/* Les menus de salons (type 8) et de rôles (type 6) : Discord en propose lui-même la liste */
+class MenuDeChoix {
+  constructor(type) { this.data = { type }; }
+  setCustomId(id) { exiger(typeof id === 'string' && longueur(id) >= 1 && longueur(id) <= 100, 'identifiant de menu refusé'); this.data.custom_id = id; return this; }
+  setPlaceholder(t) { exiger(longueur(t) <= 150, 'texte du menu trop long'); this.data.placeholder = t; return this; }
+  setMinValues(n) { exiger(Number.isInteger(n) && n >= 0 && n <= 25, 'setMinValues'); this.data.min_values = n; return this; }
+  setMaxValues(n) { exiger(Number.isInteger(n) && n >= 1 && n <= 25, 'setMaxValues'); this.data.max_values = n; return this; }
+  toJSON() {
+    const d = JSON.parse(JSON.stringify(this.data));
+    exiger(d.custom_id, 'menu sans identifiant');
+    exiger((d.min_values ?? 1) <= (d.max_values ?? 1), 'min ou max du menu incohérent');
+    exiger((d.default_values || []).length <= (d.max_values ?? 1), 'plus de valeurs présélectionnées que le menu n\'en accepte');
+    for (const v of d.default_values || []) exiger(/^\d{17,20}$/.test(String(v.id)), 'valeur présélectionnée refusée');
+    return d;
+  }
+}
+export class ChannelSelectMenuBuilder extends MenuDeChoix {
+  constructor() { super(8); }
+  setChannelTypes(...types) { exiger(types.flat().every((t) => Number.isInteger(t)), 'type de salon inconnu'); this.data.channel_types = types.flat(); return this; }
+  setDefaultChannels(...ids) { this.data.default_values = ids.flat().map((id) => ({ id, type: 'channel' })); return this; }
+}
+export class RoleSelectMenuBuilder extends MenuDeChoix {
+  constructor() { super(6); }
+  setDefaultRoles(...ids) { this.data.default_values = ids.flat().map((id) => ({ id, type: 'role' })); return this; }
+}
+
 export class TextInputBuilder {
   constructor() { this.data = { type: 4 }; }
   setCustomId(id) { exiger(longueur(id) >= 1 && longueur(id) <= 100, 'identifiant de champ refusé'); this.data.custom_id = id; return this; }
@@ -261,9 +308,9 @@ export class TextInputBuilder {
   setMinLength(n) { exiger(Number.isInteger(n) && n >= 0 && n <= 4000, 'setMinLength'); this.data.min_length = n; return this; }
   setPlaceholder(t) { exiger(longueur(t) <= 100, 'exemple trop long'); this.data.placeholder = t; return this; }
   setValue(t) { exiger(typeof t === 'string' && longueur(t) >= 1 && longueur(t) <= 4000, 'valeur de champ refusée'); this.data.value = t; return this; }
-  toJSON() {
+  toJSON(dansUneEtiquette = false) {
     const d = { ...this.data };
-    exiger(d.custom_id && d.label && d.style, 'champ incomplet');
+    exiger(d.custom_id && d.style && (dansUneEtiquette || d.label), 'champ incomplet');
     if (d.value !== undefined && d.max_length) exiger(longueur(d.value) <= d.max_length, `valeur plus longue que le maximum du champ « ${d.custom_id} »`);
     return d;
   }
@@ -288,14 +335,49 @@ export class ActionRowBuilder {
   }
 }
 
+/* Les formulaires récents : chaque question est une « étiquette » (son intitulé, une aide)
+   qui porte un champ de texte ou un sélecteur de membre. */
+export class UserSelectMenuBuilder {
+  constructor() { this.data = { type: 5 }; }
+  setCustomId(id) { exiger(typeof id === 'string' && longueur(id) >= 1 && longueur(id) <= 100, 'identifiant de sélecteur refusé'); this.data.custom_id = id; return this; }
+  setPlaceholder(t) { exiger(longueur(t) <= 150, 'texte du sélecteur trop long'); this.data.placeholder = t; return this; }
+  setMinValues(n) { exiger(Number.isInteger(n) && n >= 0 && n <= 25, 'setMinValues'); this.data.min_values = n; return this; }
+  setMaxValues(n) { exiger(Number.isInteger(n) && n >= 1 && n <= 25, 'setMaxValues'); this.data.max_values = n; return this; }
+  toJSON() { exiger(this.data.custom_id, 'sélecteur sans identifiant'); return { ...this.data }; }
+}
+
+export class LabelBuilder {
+  constructor() { this.data = { type: 18 }; this.composant = null; }
+  setLabel(t) { exiger(typeof t === 'string' && longueur(t) >= 1 && longueur(t) <= 45, `intitulé refusé (${longueur(t)}) : ${t}`); this.data.label = t; return this; }
+  setDescription(t) { exiger(typeof t === 'string' && longueur(t) >= 1 && longueur(t) <= 100, `aide refusée (${longueur(t)}) : ${t}`); this.data.description = t; return this; }
+  setTextInputComponent(c) { exiger(c instanceof TextInputBuilder, 'setTextInputComponent attend un champ de texte'); this.composant = c; return this; }
+  setUserSelectMenuComponent(c) { exiger(c instanceof UserSelectMenuBuilder, 'setUserSelectMenuComponent attend un sélecteur de membre'); this.composant = c; return this; }
+  toJSON() {
+    exiger(this.data.label && this.composant, 'étiquette sans intitulé ou sans composant');
+    // Dans une étiquette, le champ de texte n'a pas d'intitulé à lui : c'est l'étiquette qui le porte
+    const composant = this.composant instanceof TextInputBuilder ? this.composant.toJSON(true) : this.composant.toJSON();
+    return { ...this.data, component: composant };
+  }
+}
+
 export class ModalBuilder {
-  constructor() { this.data = {}; this.components = []; }
+  constructor() { this.data = {}; this.components = []; this.etiquettes = []; }
   setCustomId(id) { exiger(longueur(id) >= 1 && longueur(id) <= 100, 'identifiant de formulaire refusé'); this.data.custom_id = id; return this; }
   setTitle(t) { exiger(longueur(t) >= 1 && longueur(t) <= 45, 'titre de formulaire refusé'); this.data.title = t; return this; }
   addComponents(...rangees) { this.components.push(...rangees.flat()); return this; }
+  addLabelComponents(...etiquettes) { for (const e of etiquettes.flat()) exiger(e instanceof LabelBuilder, 'addLabelComponents attend des étiquettes'); this.etiquettes.push(...etiquettes.flat()); return this; }
   toJSON() {
+    exiger(this.data.custom_id && this.data.title, 'formulaire incomplet');
+    if (this.etiquettes.length) {
+      exiger(!this.components.length, 'un formulaire ne mélange pas rangées et étiquettes');
+      exiger(this.etiquettes.length <= 5, 'cinq questions au plus dans un formulaire');
+      const etiquettes = this.etiquettes.map((e) => e.toJSON());
+      const ids = etiquettes.map((e) => e.component.custom_id);
+      exiger(new Set(ids).size === ids.length, 'deux questions avec le même identifiant');
+      return { ...this.data, etiquettes, components: [] };
+    }
     const rangees = this.components.map((r) => r.toJSON());
-    exiger(this.data.custom_id && this.data.title && rangees.length >= 1 && rangees.length <= 5, 'formulaire incomplet');
+    exiger(rangees.length >= 1 && rangees.length <= 5, 'formulaire incomplet');
     exiger(rangees.every((r) => r.components.length === 1 && r.components[0].type === 4), 'un formulaire ne contient que des champs de texte');
     return { ...this.data, components: rangees };
   }
@@ -331,6 +413,10 @@ export function validerMessage(charge) {
 
 /* ─────────── Le client ─────────── */
 export class Client {
+  /** Les accès que le portail refuse (essais) : login échoue si le client en demande un */
+  static accesRefuses = [];
+  /** Tous les clients qui ont tenté de se connecter, dans l'ordre */
+  static connexions = [];
   constructor(options) {
     Client.dernier = this;
     this.options = options;
@@ -382,12 +468,19 @@ export class Client {
     this.presence = null;
     this.jeton = null;
     this.user = { id: '1500000000000000001', tag: 'Bot#0001', setPresence: (p) => { this.presence = p; }, displayAvatarURL: (o = {}) => `https://cdn.discordapp.com/avatars/1500000000000000001/logo.webp?size=${o.size || 128}` };
-    this.application = { id: '1500000000000000001', emojis, commands: { cache: new Collection(), set: async (liste) => { this.declarees = liste; liste.forEach((c, i) => this.application.commands.cache.set(String(i), { id: `16000000000000000${String(i).padStart(2, '0')}`, name: c.name, type: c.type })); return this.application.commands.cache; } } };
+    this.application = { id: '1500000000000000001', emojis, commands: { cache: new Collection(), set: async (liste, serveur) => { if (serveur) { this.declareesAuServeur = { serveur, liste }; return new Collection(); } this.declarees = liste; liste.forEach((c, i) => this.application.commands.cache.set(String(i), { id: `16000000000000000${String(i).padStart(2, '0')}`, name: c.name, type: c.type })); return this.application.commands.cache; } } };
   }
   once(evenement, f) { (this.ecouteurs[evenement] ||= []).push(f); return this; }
   on(evenement, f) { (this.ecouteurs[evenement] ||= []).push(f); return this; }
   async emettre(evenement, ...arguments_) { for (const f of this.ecouteurs[evenement] || []) await f(...arguments_); }
-  async login(jeton) { this.jeton = jeton; return jeton; }
+  // Comme Discord : un accès privilégié qui n'est pas allumé sur le portail fait échouer la connexion
+  async login(jeton) {
+    Client.connexions.push(this);
+    if (Client.accesRefuses.some((acces) => (this.options.intents || []).includes(acces))) throw new Error('Used disallowed intents');
+    this.jeton = jeton;
+    return jeton;
+  }
+  async destroy() { this.detruit = true; }
   generateInvite({ scopes, permissions }) {
     exiger(scopes?.length, 'generateInvite sans portée');
     return `https://discord.com/oauth2/authorize?client_id=${this.application.id}&scope=${scopes.join('+')}&permissions=${PermissionsBitField.resoudre(permissions)}`;

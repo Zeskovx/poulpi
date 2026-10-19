@@ -127,7 +127,7 @@ function ouvrir({ guild, auteur, sorte, nom, phrase, categorieId, roleId, motif 
   });
 }
 
-/** L'équipe : le rôle réglé avec /config, ou quiconque peut gérer les salons ou les messages ici */
+/** L'équipe : le rôle réglé avec /poulpi, ou quiconque peut gérer les salons ou les messages ici */
 function estEquipe(interaction, roleId) {
   if (roleId && interaction.member?.roles?.cache?.has(roleId)) return true;
   return Boolean(interaction.memberPermissions?.any([PermissionFlagsBits.ManageChannels, PermissionFlagsBits.ManageMessages]));

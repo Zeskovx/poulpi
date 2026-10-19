@@ -31,14 +31,26 @@ const estLeSupport = (guildId) => Boolean(config.support?.serveur) && guildId ==
 
 /**
  * `apart` : affiché à part dans la liste des membres ; `pouvoirs` : ses permissions de
- * serveur (les autres rôles n'en ont aucune : ce sont des étiquettes).
+ * serveur (les autres rôles n'en ont aucune : ce sont des étiquettes) ; `sous` : le rôle
+ * gardé (GARDES) juste sous lequel il se range. Comme sur les serveurs de support des
+ * grands bots : une équipe par étages, des remerciements, et des notifications à la carte.
  */
 const ROLES = [
+  // Toute l'équipe le porte, les supports en essai compris : il ouvre les salons de l'équipe et les tickets
   { cle: 'equipe', nom: '🐙 Équipe Poulpi', couleur: 0xf0795a, apart: true, pouvoirs: ['ManageMessages', 'ModerateMembers', 'ManageThreads'] },
+  // Les nouveaux du support, le temps de faire leurs preuves (avec « Équipe Poulpi »)
+  { cle: 'essai', nom: '🌱 Support en essai', couleur: 0xb5d99c, apart: true, sous: '🎫 Support' },
+  // Des remerciements, donnés à la main par l'équipe
+  { cle: 'chasseur', nom: '🐞 Chasseur de bugs', couleur: 0xe9a23b },
+  { cle: 'contributeur', nom: '🏆 Contributeur', couleur: 0xd98bb8 },
+  // Pris dans #notifications, comme les rôles qui suivent : il ouvre la catégorie « Bêta »
+  { cle: 'testeur', nom: '🧪 Testeurs', couleur: 0x6fc2b0 },
   { cle: 'membre', nom: '✅ Membre', couleur: 0x70af5c },
+  // Les notifications : chacun les prend ou les rend dans #notifications
   { cle: 'annonces', nom: '📢 Annonces' },
   { cle: 'maj', nom: '🆕 Mises à jour' },
-  { cle: 'testeur', nom: '🧪 Testeurs' },
+  { cle: 'statut', nom: '🟢 Statut' },
+  { cle: 'giveaways', nom: '🎁 Giveaways' },
 ];
 
 /**
@@ -76,7 +88,7 @@ const ROBOT = [...LIRE, ...ECRIRE, 'ManageMessages', 'ManageThreads', 'CreatePub
 
 /**
  * Qui fait quoi, par sorte de salon. `tous` : @everyone ; `membre` : qui a accepté le
- * règlement ; `equipe` : l'équipe. `oui` : permis ; `non` : refusé.
+ * règlement ; `testeur` : les testeurs ; `equipe` : l'équipe. `oui` : permis ; `non` : refusé.
  */
 const ACCES = {
   // Tout le monde lit, seuls l'équipe et le bot écrivent (annonces, panneaux)
@@ -87,6 +99,10 @@ const ACCES = {
   membres: { tous: { oui: LIRE, non: ['SendMessages', ...FILS] }, membre: { oui: ECRIRE }, equipe: { oui: [...ECRIRE, 'ManageMessages'] } },
   // L'équipe seulement
   equipe: { tous: { non: ['ViewChannel'] }, equipe: { oui: [...LIRE, ...ECRIRE] } },
+  // La bêta : les testeurs et l'équipe seulement
+  beta: { tous: { non: ['ViewChannel'] }, testeur: { oui: [...LIRE, ...ECRIRE] }, equipe: { oui: [...LIRE, ...ECRIRE] } },
+  // Ses nouveautés : les testeurs lisent, l'équipe écrit
+  betaLecture: { tous: { non: ['ViewChannel'] }, testeur: { oui: LIRE, non: ['SendMessages', ...FILS] }, equipe: { oui: [...LIRE, ...ECRIRE] } },
   // Le compteur : un salon vocal qu'on voit sans pouvoir y entrer
   compteur: { tous: { oui: ['ViewChannel'], non: ['Connect'] } },
   // Le salon vocal : il faut avoir accepté le règlement pour y entrer
@@ -102,7 +118,7 @@ const drapeaux = (noms) => noms.map((nom) => PermissionFlagsBits[nom]).filter(Bo
  * que des permissions que le bot a lui-même : celles qu'il n'a pas sont laissées de côté.
  * @param {string} profil - une clé de ACCES
  * @param {import('discord.js').Guild} guild
- * @param {object} roles - { membre, equipe } : les rôles du plan
+ * @param {object} roles - { membre, testeur, equipe } : les rôles du plan
  */
 function permissions(profil, guild, roles = {}) {
   const moi = guild.members.me;
@@ -118,6 +134,7 @@ function permissions(profil, guild, roles = {}) {
   };
   ajouter(guild.id, OverwriteType.Role, regle.tous);
   ajouter(roles.membre?.id, OverwriteType.Role, regle.membre);
+  ajouter(roles.testeur?.id, OverwriteType.Role, regle.testeur);
   ajouter(roles.equipe?.id, OverwriteType.Role, regle.equipe);
   ajouter(moi.id, OverwriteType.Member, { oui: vocal ? ['ViewChannel', 'Connect'] : ROBOT });
   return liste;
@@ -142,17 +159,22 @@ const PLAN = [
     { cle: 'reglement', nom: '📜・règlement', sujet: 'À lire et à accepter pour écrire sur le serveur.' },
     { cle: 'annonces', nom: '📢・annonces', sujet: 'Les nouvelles de Poulpi et de son serveur.' },
     { cle: 'maj', nom: '🆕・mises-à-jour', sujet: 'Ce qui change dans Poulpi, version après version.' },
+    { cle: 'statut', nom: '🟢・statut', sujet: 'Poulpi est-il en ligne ? Les pannes, les redémarrages et les retours à la normale.' },
     { cle: 'faq', nom: '❓・questions-fréquentes', sujet: "Les réponses aux questions qu'on nous pose le plus." },
+    { cle: 'liens', nom: '🔗・liens-utiles', sujet: "Les liens officiels de Poulpi : l'ajouter, son serveur, ses pages légales." },
     { cle: 'notifications', nom: '🔔・notifications', sujet: 'Choisis ce dont tu veux être prévenu.' },
   ] },
   { cle: 'support', nom: '🛟 Support', acces: 'lecture', salons: [
     { cle: 'aide', nom: '🎫・support', sujet: "Une question, un bug, une idée : tout part d'ici." },
+    { cle: 'aideRapide', nom: '⚡・aide-rapide', acces: 'membres', sujet: "Une petite question sur Poulpi ? Pose-la ici : la communauté et l'équipe répondent." },
+    { cle: 'tutoriels', nom: '📚・tutoriels', sujet: 'Pas à pas : chaque panneau de Poulpi, posé avec /poulpi.' },
+    { cle: 'bugs', nom: '🐞・bugs-connus', sujet: 'Les bugs repérés, et où en est leur correction.' },
     { cle: 'idees', nom: '💡・idées', acces: 'idees', sujet: 'Les idées proposées pour Poulpi. On vote avec les réactions.' },
   ] },
   { cle: 'communaute', nom: '💬 Communauté', acces: 'membres', salons: [
     { cle: 'discussion', nom: '💬・discussion', sujet: 'Pour parler de Poulpi, de vos serveurs, et du reste.' },
     { cle: 'vitrine', nom: '📸・vos-serveurs', sujet: 'Montre ce que tu as fait avec Poulpi sur ton serveur.' },
-    { cle: 'commandes', nom: '🤖・commandes', sujet: 'Essaie les commandes de Poulpi ici. Commence par /help.' },
+    { cle: 'commandes', nom: '🤖・commandes', sujet: 'Essaie Poulpi ici : tout commence par /poulpi.' },
     { cle: 'giveaways', nom: '🎁・giveaways', acces: 'lecture', sujet: 'Les giveaways du serveur.' },
     { cle: 'vocal', nom: '🔊 Salon vocal', type: 'vocal', acces: 'vocal' },
   ] },
@@ -160,8 +182,15 @@ const PLAN = [
     { cle: 'partenariats', nom: '🤝・partenariats', sujet: 'Proposer un partenariat avec Poulpi.' },
     { cle: 'nosPartenaires', nom: '📑・nos-partenaires', sujet: 'Les serveurs et les projets partenaires de Poulpi.' },
   ] },
+  // Les testeurs seulement : ils prennent leur rôle dans #notifications
+  { cle: 'beta', nom: '🧪 Bêta', acces: 'beta', salons: [
+    { cle: 'nouveautesBeta', nom: '🧪・nouveautés-bêta', acces: 'betaLecture', sujet: 'Ce qui arrive bientôt dans Poulpi, à essayer avant tout le monde.' },
+    { cle: 'retoursBeta', nom: '💬・retours-bêta', sujet: 'Ton avis sur les nouveautés en essai : ce qui marche, ce qui coince.' },
+  ] },
   { cle: 'coulisses', nom: '🔒 Équipe', acces: 'equipe', salons: [
+    { cle: 'annoncesEquipe', nom: '📣・annonces-équipe', sujet: "Les consignes et les nouvelles de l'équipe." },
     { cle: 'equipe', nom: '💬・équipe', sujet: "Le salon de l'équipe." },
+    { cle: 'formation', nom: '🌱・formation', sujet: 'Pour bien débuter au support : les réponses types et les bons réflexes.' },
     { cle: 'signalements', nom: '🚨・signalements', sujet: 'Les signalements des membres arrivent ici.' },
     { cle: 'logs', nom: '📋・logs', sujet: 'Ce que fait la modération, et les tickets ouverts et fermés.' },
   ] },
@@ -351,6 +380,23 @@ async function construire(guild, { ranger = true, dire = () => {} } = {}) {
   } catch (e) {
     noter("l'ordre des catégories", e);
   }
+  // Puis, dans chaque catégorie du plan, ses salons dans l'ordre prévu : un salon ajouté par une
+  // version récente du plan se range à sa place, au lieu de finir en bas. Ceux d'en plus suivent.
+  try {
+    const places = [];
+    for (const c of PLAN) {
+      const categorie = bilan.categories[c.cle];
+      const prevus = c.salons.map((s) => bilan.salons[s.cle]).filter(Boolean);
+      if (!categorie || !prevus.length) continue;
+      const autres = [...guild.channels.cache.values()]
+        .filter((s) => s.parentId === categorie.id && !prevus.includes(s))
+        .sort((a, b) => (a.rawPosition ?? 0) - (b.rawPosition ?? 0));
+      [...prevus, ...autres].forEach((s, position) => places.push({ channel: s.id, position }));
+    }
+    if (places.length) await guild.channels.setPositions(places);
+  } catch (e) {
+    noter("l'ordre des salons", e);
+  }
   return bilan;
 }
 
@@ -424,9 +470,12 @@ async function rangerLesRoles(guild) {
     await moi.roles.add(mien.role.id, RAISON).catch((e) => bilan.echecs.push(`mon rôle ${mien.nom} : ${e.message}`));
   }
   try {
+    // Les rôles gardés, chacun suivi des rôles du plan qui se rangent sous lui (`sous`), puis les autres rôles du plan
+    const duPlan = (r) => prevus.find((x) => x.cle === r.cle)?.role;
+    const places = new Set(GARDES.map((g) => g.nom));
     const tete = [
-      ...GARDES.map((g) => gardes.find((x) => x.avant === g.avant)?.role),
-      ...ROLES.map((r) => prevus.find((x) => x.cle === r.cle)?.role),
+      ...GARDES.flatMap((g) => [gardes.find((x) => x.avant === g.avant)?.role, ...ROLES.filter((r) => r.sous === g.nom).map(duPlan)]),
+      ...ROLES.filter((r) => !places.has(r.sous)).map(duPlan),
     ].filter(Boolean);
     // Discord veut une place par rôle, sans doublon : tous les rôles sous celui du bot sont
     // replacés d'un coup, de la place la plus haute jusqu'à 1 (0 est celle de @everyone)

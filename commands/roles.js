@@ -207,7 +207,9 @@ async function choixMenu(interaction, [mode]) {
 }
 
 module.exports = {
-  commandes: [{ data, execute, categorie: 'Serveur' }],
+  // Plus de commande « / » : tout se pose et se règle depuis /poulpi
+  commandes: [],
+  execute,
   composants: { role: clicRole, rolemenu: choixMenu },
   refusDuRole,
   rolesDuPanneau,

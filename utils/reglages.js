@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────
 //  reglages.js — les réglages de chaque serveur
 //
-//  Chaque serveur règle Poulpi à son goût avec /config. C'est la SEULE
+//  Chaque serveur règle Poulpi à son goût avec /poulpi. C'est la SEULE
 //  chose que le bot garde : un document par serveur, rangé sous
 //  l'identifiant du serveur, dans MongoDB. Aucune donnée de membre : ni
 //  niveaux, ni profils, ni historique de tickets ou de signalements. (La
@@ -97,7 +97,7 @@ function etat() {
   return mongoose.connection.readyState === 1 ? 'ok' : 'panne';
 }
 
-/** Une erreur que /config sait expliquer */
+/** Une erreur que /poulpi sait expliquer */
 function exigerLaBase() {
   const e = etat();
   if (e === 'ok') return;
@@ -123,7 +123,7 @@ function sansTrainer(promesse, ms) {
 async function connecter(uri) {
   adresse = String(uri || '').trim();
   if (!adresse) {
-    console.log('⚠️ MONGO_URI absent : pas de base de données. Poulpi marche avec ses réglages par défaut, et /config ne peut rien retenir.');
+    console.log('⚠️ MONGO_URI absent : pas de base de données. Poulpi marche avec ses réglages par défaut, et /poulpi ne peut rien retenir.');
     return false;
   }
   if (!mongoose) return false;

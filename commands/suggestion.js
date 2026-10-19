@@ -2,7 +2,7 @@
 //  suggestion.js — /suggestion : proposer une idée au serveur
 //
 //  Un membre tape /suggestion, écrit son idée dans un formulaire, et elle
-//  est publiée dans le salon des suggestions (/config (« Suggestions »)), ou
+//  est publiée dans le salon des suggestions (/poulpi (« Suggestions »)), ou
 //  dans le salon où il se trouve si rien n'est réglé. L'idée reçoit les
 //  deux réactions du vote (👍 👎) et un fil pour en discuter. Le staff
 //  répond d'un clic (en cours, acceptée, refusée), et l'auteur est prévenu
@@ -119,7 +119,7 @@ function formulaire() {
   return new ModalBuilder().setCustomId('suggestion:1').setTitle('Ta suggestion').addComponents(new ActionRowBuilder().addComponents(idee));
 }
 
-/** Le salon où les idées sont publiées : celui de /config (« Suggestions »), sinon celui où l'on se trouve */
+/** Le salon où les idées sont publiées : celui de /poulpi (« Suggestions »), sinon celui où l'on se trouve */
 function salonDesIdees(interaction) {
   const regle = interaction.reglages.suggestions.salon;
   return (regle && interaction.guild.channels.cache.get(regle)) || interaction.channel;
@@ -138,7 +138,7 @@ function indisponible(interaction) {
   const regle = interaction.reglages.suggestions.salon;
   const salon = regle ? interaction.guild.channels.cache.get(regle) : null;
   // Sans salon réglé, une idée serait publiée sous le panneau lui-même
-  if (!salon) return "choisis d'abord le salon des idées avec `/config` (réglage « Suggestions »)";
+  if (!salon) return "choisis d'abord le salon des idées avec `/poulpi` (réglage « Suggestions »)";
   return manque(interaction, salon) ? `je ne peux pas publier dans ${salon} : vérifie mes permissions dans ce salon` : '';
 }
 
@@ -318,7 +318,7 @@ async function depuisLePanneau(interaction) {
   const regle = interaction.reglages.suggestions.salon;
   if (!regle || !interaction.guild.channels.cache.get(regle)) {
     await refuser(interaction, interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)
-      ? "Le salon des suggestions n'est plus réglé. Choisis-le avec `/config` (réglage « Suggestions »), ou repose le panneau sans les idées avec `/panel`."
+      ? "Le salon des suggestions n'est plus réglé. Choisis-le avec `/poulpi` (réglage « Suggestions »), ou repose le panneau sans les idées (`/poulpi` > « Poser ici… » > Panneau d\'aide)."
       : 'Les suggestions ne sont pas disponibles pour le moment. Préviens un admin du serveur.');
     return;
   }
@@ -338,7 +338,9 @@ async function aiguiller(interaction, [action, cle]) {
 }
 
 module.exports = {
-  commandes: [{ data, execute, categorie: 'Communauté' }],
+  // Plus de commande « / » : tout se pose et se règle depuis /poulpi
+  commandes: [],
+  execute,
   composants: { suggestion: aiguiller },
   PIED,
   STATUTS,

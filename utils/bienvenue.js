@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────
 //  bienvenue.js — le message d'arrivée d'un nouveau membre
 //
-//  /config (« Bienvenue ») choisit le salon, le message, l'image et la couleur.
+//  /poulpi (« Bienvenue ») choisit le salon, le message, l'image et la couleur.
 //  Le message accepte trois variables :
 //      {user}    la mention du nouveau membre
 //      {server}  le nom du serveur

@@ -238,7 +238,9 @@ const terminerMaintenant = {
 };
 
 module.exports = {
-  commandes: [{ data, execute, categorie: 'Communauté' }, terminerMaintenant],
+  // Plus de commande « / » (tout passe par /poulpi) ; le menu du clic droit reste
+  commandes: [terminerMaintenant],
+  execute,
   duree,
   terminer,
   reprendre,

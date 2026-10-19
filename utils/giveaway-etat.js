@@ -6,7 +6,7 @@
 //  terminer. Le début du pied de l'encart sert de marque :
 //    « Giveaway · 2 gagnants »            en cours
 //    « Giveaway terminé · 2 gagnants »    fini
-//  Le pied choisi par le serveur (/config (« Pied des encarts »)) vient après.
+//  Le pied choisi par le serveur (/poulpi (« Pied des encarts »)) vient après.
 //
 //  Les participants sont les personnes qui ont mis la même réaction que le
 //  bot sous l'annonce (utils/reactions.js) : c'est Discord qui les garde.

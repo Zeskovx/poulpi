@@ -9,8 +9,8 @@
 //  pseudo, trois mots, visa. Chaque fiche a son fil de discussion, et le
 //  panneau redescend sous la dernière fiche.
 //
-//  Les fiches prennent la couleur et le pied du serveur (/config (« Couleur des encarts »),
-//  /config (« Pied des encarts »)).
+//  Les fiches prennent la couleur et le pied du serveur (/poulpi (« Couleur des encarts »),
+//  /poulpi (« Pied des encarts »)).
 //
 //  Rien n'est gardé par le bot : pour modifier une fiche, il la retrouve
 //  parmi les derniers messages du salon et relit les réponses dans son
@@ -341,7 +341,9 @@ async function aiguiller(interaction, valeurs) {
 }
 
 module.exports = {
-  commandes: [{ data, execute, categorie: 'Panneaux' }],
+  // Plus de commande « / » : tout se pose et se règle depuis /poulpi
+  commandes: [],
+  execute,
   composants: { presentation: aiguiller },
   CADRES,
   QUESTIONS,

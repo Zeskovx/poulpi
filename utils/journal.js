@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────
 //  journal.js — les logs de modération, dans le salon choisi par le serveur
 //
-//  /config (« Logs de modération ») désigne un salon : chaque action de modération (/clear,
+//  /poulpi (« Logs de modération ») désigne un salon : chaque action de modération (/clear,
 //  /timeout, /kick, /ban, un compte pris par le salon piège, un ticket
 //  fermé) y laisse une ligne. Le bot ne garde rien de son côté : le
 //  journal, ce sont les messages de ce salon, qui appartiennent au serveur.

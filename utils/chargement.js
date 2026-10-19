@@ -15,7 +15,7 @@
 //  les autres commandes.
 //
 //  Ajouter une commande ou un système : un fichier de plus dans
-//  commands/, rien d'autre. /help, /config (« Commandes ») et la déclaration à
+//  commands/, rien d'autre. /help, /poulpi (« Commandes ») et la déclaration à
 //  Discord lisent le registre rempli ici.
 // ─────────────────────────────────────────────────────────────
 
@@ -25,7 +25,7 @@ const path = require('node:path');
 /** La clé d'une commande : son type (1 « / », 2 membre, 3 message) et son nom */
 const cle = (type, nom) => `${type || 1}:${nom}`;
 
-/** Ce qui est chargé : rempli par `charger`, lu par /help et /config */
+/** Ce qui est chargé : rempli par `charger`, lu par /help et /poulpi */
 const registre = { commandes: new Map(), composants: new Map() };
 
 function charger(dossier) {

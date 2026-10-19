@@ -2,7 +2,7 @@
 //  transcription.js — la copie d'un ticket, remise à l'équipe
 //
 //  Par défaut, un ticket fermé ne laisse rien. Si le serveur l'a choisi
-//  (/config (« Tickets »), « transcription »), le bot relit le ticket au moment
+//  (/poulpi (« Tickets »), « transcription »), le bot relit le ticket au moment
 //  de sa fermeture et en joint le texte, dans un fichier .txt, à la ligne
 //  du salon des logs. C'est le SEUL moment où le bot lit des messages, et
 //  seulement ceux de ce ticket. Il n'en garde rien : le fichier appartient

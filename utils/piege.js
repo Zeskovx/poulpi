@@ -16,7 +16,7 @@
 //  Le bot ne lit pas le contenu des messages (Discord ne le lui donne pas) :
 //  il voit seulement qu'un message vient d'être posté, et par qui.
 //
-//  L'alerte part dans le salon des logs du serveur (/config (« Logs de modération »)), sinon
+//  L'alerte part dans le salon des logs du serveur (/poulpi (« Logs de modération »)), sinon
 //  dans le piège lui-même.
 // ─────────────────────────────────────────────────────────────
 

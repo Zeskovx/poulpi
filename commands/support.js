@@ -63,7 +63,7 @@ const DERNIERS = 20; // un salon qui porte déjà un message du bot parmi ses de
 const TEXTES = {
   reglementTitre: 'Règlement',
   reglement: ({ aide, idees, partenariats, membre }) => [
-    '> Bienvenue sur le serveur de **Poulpi**, le bot qui range et anime ton serveur Discord.',
+    '> Bienvenue sur le serveur de **Poulpi**, le bot qui pose les panneaux de ton serveur Discord.',
     VIDE,
     "**1. Le respect d'abord**",
     "> Pas d'insulte, de harcèlement ni de propos haineux. On s'entraide, on ne se moque pas.",
@@ -103,15 +103,17 @@ const TEXTES = {
     '**La boîte à outils gratuite de ton serveur Discord, et l\'équipe qui t\'aide à l\'installer.**',
     '',
     '**Ce que fait Poulpi**',
+    '> 🧰 Une seule commande, `/poulpi`, pour tout poser et tout régler',
     '> 🎫 Des tickets à motifs, numérotés',
     '> 🧩 Un seul panneau pour les tickets, les signalements, les partenariats et les idées',
-    '> 🖼️ Des bannières dessinées, au nom et à la couleur de ton serveur',
-    '> 🎁 Giveaways, sondages, rôles à boutons, règlement, bienvenue',
-    '> 🛡️ La modération, et un salon piège contre les raids',
+    '> 🖼️ Des bannières dessinées au trait, au nom et à la couleur de ton serveur',
+    '> 🎁 Règlement, rôles à boutons, bienvenue, annonces, sondages, giveaways',
+    '> 🛡️ Un salon piège contre les raids',
     '',
     '**Sur son serveur**',
-    '> 💬 De l\'aide pour l\'installer et le régler, par ticket',
-    '> 🚀 Les nouveautés avant tout le monde',
+    '> 💬 De l\'aide pour l\'installer et le régler, par ticket ou en aide rapide',
+    '> 📚 Des tutoriels pas à pas',
+    '> 🧪 La bêta : les nouveautés avant tout le monde',
     '> 💡 Tes idées, publiées et soumises au vote',
     '',
     'Il ne garde aucune donnée sur les membres : seulement les réglages de ton serveur.',
@@ -123,10 +125,11 @@ const TEXTES = {
 };
 
 /**
- * À quoi se reconnaît la pub posée par les versions d'avant (leur titre portait le poulpe) : elle est
+ * À quoi se reconnaît la pub posée par les versions d'avant (le même début de texte) : elle est
  * alors remplacée par la nouvelle. Une pub écrite par le serveur n'est jamais touchée.
  */
-const ANCIENNE_PUB = /^## 🐙 Poulpi(?: : le bot, et son serveur)?\n\*\*La boîte à outils /;
+const PUB_DU_BOT = /^## (?:🐙|🛟) Poulpi(?: : le bot, et son serveur)?\n\*\*La boîte à outils /;
+const pubAncienne = (pub) => !pub || (PUB_DU_BOT.test(pub) && pub !== TEXTES.partenariatPub);
 
 /**
  * Les questions fréquentes. `r` reçoit les salons du serveur ({ aide }) pour y renvoyer.
@@ -135,31 +138,31 @@ const ANCIENNE_PUB = /^## 🐙 Poulpi(?: : le bot, et son serveur)?\n\*\*La boî
 const FAQ = [
   {
     q: 'Comment ajouter Poulpi à mon serveur ?',
-    r: () => "Tape `/help`, puis clique sur **Ajouter Poulpi**. Tu peux aussi ouvrir son profil et cliquer sur **Ajouter l'application**.\nIl te faut la permission « Gérer le serveur » sur le serveur choisi.",
+    r: () => "Tape `/poulpi`, puis clique sur **M'ajouter à un serveur**. Tu peux aussi ouvrir son profil et cliquer sur **Ajouter l'application**.\nIl te faut la permission « Gérer le serveur » sur le serveur choisi.",
   },
   {
     q: 'Comment le régler ?',
-    r: () => 'Avec `/config`, une seule commande : elle envoie un encart qui réunit tous les réglages, et un menu déroulant.\nChoisis un réglage dans le menu (couleur, bienvenue, tickets, signalement, partenariats, règlement, images, commandes) : sa fiche s\'ouvre, et tout s\'y change sur place avec des menus et des boutons.\nRien n\'est obligatoire : sans réglage, chaque commande a sa valeur par défaut.',
+    r: () => 'Avec `/poulpi`, la seule commande de Poulpi : elle ouvre ton tableau de bord, pour toi seul.\nLe menu « Régler… » ouvre la fiche d\'un réglage (couleur, bienvenue, tickets, signalement, partenariats, règlement, images) : tout s\'y change sur place avec des menus et des boutons.\nRien n\'est obligatoire : sans réglage, chaque panneau a sa valeur par défaut.',
   },
   {
-    q: 'Poulpi ne répond pas à une commande',
-    r: ({ aide }) => `Vérifie trois choses :\n> **1.** il est en ligne ;\n> **2.** dans ce salon, il a « Voir le salon », « Envoyer des messages » et « Intégrer des liens » ;\n> **3.** la commande n'a pas été désactivée par les admins (\`/config\` (réglage « Commandes »)).\nSi ça continue, ouvre un ticket **Bug** ${aide ? `dans <#${aide}>` : 'sur ce serveur'}.`,
+    q: 'Poulpi ne répond pas',
+    r: ({ aide }) => `Vérifie trois choses :\n> **1.** il est en ligne ;\n> **2.** dans ce salon, il a « Voir le salon », « Envoyer des messages » et « Intégrer des liens » ;\n> **3.** tu as « Gérer le serveur » : c'est ce qu'il faut pour ouvrir \`/poulpi\`.\nSi ça continue, ouvre un ticket **Bug** ${aide ? `dans <#${aide}>` : 'sur ce serveur'}.`,
   },
   {
     q: 'Les bannières ne s\'affichent pas',
-    r: () => 'Il faut à Poulpi la permission « Joindre des fichiers » dans le salon.\n`/config` (réglage « Images des encarts ») choisit ensuite : les bannières et le trait, le trait seul, ou aucune image.',
+    r: () => 'Il faut à Poulpi la permission « Joindre des fichiers » dans le salon.\n`/poulpi` (réglage « Images des encarts ») choisit ensuite : les bannières et le trait, le trait seul, ou aucune image.',
   },
   {
     q: 'Comment marchent les tickets ?',
-    r: () => '`/ticket-panel` pose le panneau, avec un bouton par motif (l\'option `motifs` les choisit).\nUn membre clique, répond au formulaire, et un salon privé numéroté s\'ouvre entre lui et l\'équipe. Fermé, il est supprimé.\n`/config` (réglage « Tickets ») règle le rôle de l\'équipe, la catégorie, et la transcription : si tu la demandes, le texte du ticket est joint à ton salon des logs à la fermeture (le membre en est prévenu).',
+    r: () => 'Dans `/poulpi`, « Poser ici… » > Tickets : tu coches les motifs, et le panneau est posé avec un bouton par motif.\nUn membre clique, répond au formulaire, et un salon privé numéroté s\'ouvre entre lui et l\'équipe. Fermé, il est supprimé.\n`/poulpi` (réglage « Tickets ») règle le rôle de l\'équipe, la catégorie, et la transcription : si tu la demandes, le texte du ticket est joint à ton salon des logs à la fermeture (le membre en est prévenu).',
   },
   {
     q: 'Un seul panneau pour tout, c\'est possible ?',
-    r: () => 'Oui : `/panel`. Tu coches ce qu\'il propose (tickets, signalement, partenariat, idées) et Poulpi le pose, avec un bouton par service.',
+    r: () => 'Oui : dans `/poulpi`, « Poser ici… » > Panneau d\'aide. Tu coches ce qu\'il propose (tickets, signalement, partenariat, idées) et Poulpi le pose, avec un bouton par service.',
   },
   {
     q: 'À quoi sert le salon piège ?',
-    r: () => '`/panel-piege` transforme un salon en piège contre les raids : tout compte qui y écrit est banni.\nLes robots de spam écrivent partout : ils tombent dedans. Un panneau prévient les membres de ne jamais y écrire.',
+    r: () => 'Dans `/poulpi`, « Poser ici… » > Salon piège transforme le salon où tu es en piège contre les raids : tout compte qui y écrit est banni.\nLes robots de spam écrivent partout : ils tombent dedans. Un panneau prévient les membres de ne jamais y écrire.',
   },
   {
     q: 'Quelles données Poulpi garde-t-il ?',
@@ -221,8 +224,10 @@ function panneauNotifications(reglages, roles) {
   const lignes = [
     [roles.annonces, 'les nouvelles de Poulpi et de son serveur', 'encart'],
     [roles.maj, 'chaque nouvelle version, dès sa sortie', 'fusee'],
-    [roles.testeur, 'pour essayer les nouveautés avant tout le monde', 'eprouvette'],
-  ].filter(([role]) => role);
+    [roles.statut, 'les pannes de Poulpi et ses retours à la normale', 'ok'],
+    [roles.giveaways, 'les giveaways du serveur', 'cadeau'],
+    [roles.testeur, 'la catégorie Bêta : les nouveautés avant tout le monde', 'eprouvette'],
+  ].filter(([role]) => role); // cinq au plus : une rangée de boutons
   const embed = encart(reglages)
     .setTitle('Choisis tes notifications')
     .setDescription(`${E('cloche')} Clique sur un bouton pour prendre le rôle. Clique de nouveau pour le rendre.\n\n${lignes.map(([role, quoi, icone]) => `${E(icone)} <@&${role.id}> : ${quoi}`).join('\n')}`);
@@ -310,7 +315,7 @@ async function execute(interaction) {
   if (interaction.options.getString('action') === 'panneaux') {
     const texte = [
       `${E('boucle')} **Refaire les panneaux du serveur**`,
-      '> Je redessine chaque panneau avec les nouvelles bannières et les nouveaux textes : règlement, notifications, questions fréquentes, support, partenariats, annonces, mises à jour, commandes, vos-serveurs.',
+      '> Je redessine chaque panneau avec les nouvelles bannières et les nouveaux textes : règlement, notifications, questions fréquentes, liens utiles, statut, support, aide rapide, tutoriels, bugs connus, partenariats, annonces, mises à jour, commandes, vos-serveurs, la bêta et les salons de l\'équipe.',
       '> Un panneau déjà posé est modifié sur place : ses boutons restent les mêmes. S\'il manque, il est posé.',
       `${E('cadenas')} Je ne supprime rien, et je ne touche à aucun autre message.`,
     ].join('\n');
@@ -381,7 +386,7 @@ function reglagesDuServeur(reglages, { roles, categories, salons }) {
     'reglement.texte': !reglages.reglement.texte && salons.aide && salons.idees && salons.partenariats && roles.membre
       && TEXTES.reglement({ aide: salons.aide.id, idees: salons.idees.id, partenariats: salons.partenariats.id, membre: roles.membre.id }),
     'partenariat.reglement': !reglages.partenariat.reglement && TEXTES.partenariatReglement,
-    'partenariat.pub': (!reglages.partenariat.pub || ANCIENNE_PUB.test(reglages.partenariat.pub)) && TEXTES.partenariatPub,
+    'partenariat.pub': pubAncienne(reglages.partenariat.pub) && TEXTES.partenariatPub,
     'partenariat.lien': !reglages.partenariat.lien && config.support?.invitation,
   };
   for (const [chemin, texte] of Object.entries(textes)) if (texte) changements[chemin] = texte;
@@ -398,7 +403,7 @@ function garniture(reglages, guild, { roles, salons }) {
   const phrase = (forme) => (message, texte) => forme.test(texte);
   return [
     ['reglement', reglages.reglement.texte && roles.membre && Reglement.panneau(reglages, roles.membre), 'reglement', motif('reglement')],
-    ['notifications', (roles.annonces || roles.maj || roles.testeur) && panneauNotifications(reglages, roles), 'notifications', phrase(/Choisis tes notifications/)],
+    ['notifications', ['annonces', 'maj', 'statut', 'giveaways', 'testeur'].some((cle) => roles[cle]) && panneauNotifications(reglages, roles), 'notifications', phrase(/Choisis tes notifications/)],
     ['faq', panneauFaq(reglages), 'faq', phrase(/Questions fréquentes/)],
     ['aide', panneauSupport(reglages, { idees: salons.idees?.id, faq: salons.faq?.id }), 'panneau', phrase(/Besoin d'aide avec Poulpi/)],
     ['partenariats', !Partenariat.manques(reglages).length && Partenariat.panneau(reglages, guild), 'partenariat', motif('partenariat')],
@@ -415,18 +420,100 @@ function garniture(reglages, guild, { roles, salons }) {
     ['maj', {
       embeds: [encart(reglages).setDescription([
         `## ${E('fusee')} Poulpi ${config.version || ''}`.trim(),
-        `> ${E('image')} **Bannières** : un vrai dessin par sujet (boîte aux lettres, cadeau, ampoule…), à la couleur de ton serveur.`,
-        `> ${E('reglage')} **Réglages** : \`/config\` réunit tout dans un seul encart, avec un menu déroulant pour choisir quoi régler.`,
-        `> ${E('ticket')} **Tickets** : un bouton par motif, un numéro par ticket.`,
-        `> ${E('roles')} **Un seul panneau** : \`/panel\` réunit les tickets, les signalements, les partenariats et les idées.`,
-        `> ${E('coeur')} **Douze nouveaux émojis** dessinés par Poulpi.`,
+        `> ${E('poulpi')} **Une seule commande** : \`/poulpi\`. Elle ouvre ton tableau de bord : « Poser ici… » pour tous les panneaux et encarts, « Régler… » pour tous les réglages.`,
+        `> ${E('punaise')} **Tout se pose en deux clics** : tickets, règlement, boîte à idées, rôles, signalement, partenariats, présentations, annonces, sondages, giveaways, rappels, salon piège.`,
+        `> ${E('image')} **Nouvelles bannières** : le sujet dessiné au trait, sur la couleur de ton serveur, comme le logo de Poulpi.`,
+        `> ${E('interdit')} **Ce qui part** : le fun, les images et la modération. Poulpi se concentre sur les panneaux qui servent.`,
         VIDE,
-        '> Tape `/help` pour tout voir.',
+        '> Tape `/poulpi` : tout est là.',
       ].join('\n'))],
     }, 'maj', phrase(/^## \S+ Poulpi \d/)],
+    ['statut', {
+      embeds: [encart(reglages).setDescription([
+        `## ${E('ok')} Le statut de Poulpi`,
+        '> Poulpi est en ligne quand il apparaît en vert dans la liste des membres.',
+        `> Une panne, un redémarrage, un retour à la normale : c'est écrit ici${roles.statut ? `, et le rôle <@&${roles.statut.id}> est prévenu` : ''}.`,
+        `> Pour l'être toi aussi, prends le rôle dans ${mention(salons.notifications)}.`,
+      ].join('\n'))],
+    }, 'statut', phrase(/Le statut de Poulpi/)],
+    ['liens', {
+      embeds: [encart(reglages).setDescription([
+        `## ${E('lien')} Les liens officiels`,
+        ...(config.support?.bot ? [`> **Ajouter Poulpi** : https://discord.com/oauth2/authorize?client_id=${config.support.bot}`] : []),
+        ...(config.support?.invitation ? [`> **Son serveur** : ${config.support.invitation}`] : []),
+        '> **Ses conditions d\'utilisation** : https://gifnelio.netlify.app/poulpi-conditions',
+        '> **Sa confidentialité** : https://gifnelio.netlify.app/poulpi-confidentialite',
+        VIDE,
+        `${E('alerte')} Ce sont les seuls liens de Poulpi. Un autre lien qui se dit « Poulpi » est une arnaque : signale-le dans ${mention(salons.aide)}.`,
+      ].join('\n'))],
+    }, 'liens', phrase(/Les liens officiels/)],
+    ['aideRapide', {
+      embeds: [encart(reglages).setDescription([
+        `## ${E('question')} Aide rapide`,
+        "> Une petite question sur Poulpi ? Pose-la ici : la communauté et l'équipe répondent.",
+        '> Dis quel panneau ou quel réglage, et ce que tu as déjà essayé : une capture aide beaucoup.',
+        `> Un souci propre à ton serveur, un bug, une demande privée : ouvre plutôt un ticket dans ${mention(salons.aide)}.`,
+        `${E('cadenas')} Ne colle jamais le jeton d'un bot ni un mot de passe, même pour qu'on t'aide.`,
+      ].join('\n'))],
+    }, 'aiderapide', phrase(/Aide rapide/)],
+    ['tutoriels', {
+      embeds: [encart(reglages).setDescription([
+        `## ${E('reglement')} Poulpi, pas à pas`,
+        '**1. Ajoute Poulpi**',
+        `> Les liens sont dans ${mention(salons.liens)}. Il te faut « Gérer le serveur » sur ton serveur.`,
+        '**2. Ouvre ton tableau de bord**',
+        "> Sur ton serveur, tape `/poulpi` : il ne s'affiche que pour toi.",
+        '**3. Pose un panneau**',
+        '> Va dans le salon voulu, ouvre « Poser ici… » et choisis : tickets, règlement, boîte à idées, rôles… Poulpi le pose avec sa bannière.',
+        '**4. Règle-le à ton goût**',
+        '> « Régler… » ouvre chaque réglage : la couleur de ton serveur, la bienvenue, les tickets, le signalement, les partenariats, les images.',
+        '**5. Change un panneau posé**',
+        "> Clic droit sur son message > Applications > **Modifier l'embed**.",
+        VIDE,
+        `> Bloqué à une étape ? Demande dans ${mention(salons.aideRapide)}, ou ouvre un ticket dans ${mention(salons.aide)}.`,
+      ].join('\n'))],
+    }, 'tutoriels', phrase(/Poulpi, pas à pas/)],
+    ['bugs', {
+      embeds: [encart(reglages).setDescription([
+        `## ${E('insecte')} Bugs connus`,
+        "> Les bugs repérés sont écrits ici par l'équipe, avec où en est leur correction.",
+        `> Le tien n'y est pas ? Ouvre un ticket **Bug** dans ${mention(salons.aide)} : dis quel panneau, ce que tu as fait, et ce qui s'est passé.`,
+        roles.chasseur ? `> Un bug trouvé et confirmé vaut le rôle <@&${roles.chasseur.id}>. Merci pour ton aide.` : '',
+      ].filter(Boolean).join('\n'))],
+    }, 'bugs', phrase(/Bugs connus/)],
     ['commandes', {
-      embeds: [encart(reglages).setDescription(`## ${E('robot')} À toi de jouer\n> Essaie ici les commandes de Poulpi. Commence par \`/help\`.`)],
+      embeds: [encart(reglages).setDescription(`## ${E('robot')} À toi de jouer\n> Essaie Poulpi ici : tape \`/poulpi\`, et pose un panneau pour voir.`)],
     }, 'commandes', phrase(/À toi de jouer/)],
+    ['nouveautesBeta', {
+      embeds: [encart(reglages).setDescription([
+        `## ${E('eprouvette')} La bêta de Poulpi`,
+        "> Ici, l'équipe montre ce qui arrive avant que ce soit pour tout le monde.",
+        `> Ton avis va dans ${mention(salons.retoursBeta)} : ce qui marche, ce qui coince, ce qui manque.`,
+        "> Ce qui est en essai peut changer, ou ne jamais sortir : garde-le pour toi tant que ce n'est pas annoncé.",
+      ].join('\n'))],
+    }, 'beta', phrase(/La bêta de Poulpi/)],
+    ['annoncesEquipe', {
+      embeds: [encart(reglages).setDescription([
+        `## ${E('encart')} Les annonces de l'équipe`,
+        "> Les consignes et les nouvelles de l'équipe arrivent ici : lis-les avant de répondre aux tickets.",
+        `> Pour en discuter, c'est dans ${mention(salons.equipe)}.`,
+      ].join('\n'))],
+    }, 'equipe', phrase(/Les annonces de l'équipe/)],
+    ['formation', {
+      embeds: [encart(reglages).setDescription([
+        `## ${E('membre')} Bienvenue dans l'équipe`,
+        '**Avant tout**',
+        `> Lis ${mention(salons.faq)} et ${mention(salons.tutoriels)} : la plupart des réponses y sont.`,
+        '**Dans un ticket**',
+        '> **1.** Salue, et demande quel panneau ou quel réglage pose problème.',
+        '> **2.** Demande ce qui a déjà été essayé, et une capture si besoin.',
+        '> **3.** Une réponse claire, une étape à la fois. Ne promets jamais de date pour une nouveauté.',
+        `> **4.** Un bug confirmé : préviens dans ${mention(salons.equipe)}, il sera écrit dans ${mention(salons.bugs)}.`,
+        '**Jamais**',
+        "> Ne demande ni le jeton d'un bot, ni un mot de passe, ni un accès au serveur d'un membre.",
+        roles.essai ? `${VIDE}\n> Les nouveaux portent <@&${roles.essai.id}> : quelques semaines d'aide, puis le rôle du support.` : '',
+      ].filter(Boolean).join('\n'))],
+    }, 'formation', phrase(/Bienvenue dans l'équipe/)],
     ['vitrine', {
       embeds: [encart(reglages).setDescription(`## ${E('image')} Vos serveurs\n> Montre ce que tu as fait avec Poulpi : un panneau, une bannière, un règlement.\n> Une capture d'écran suffit. Pas de lien d'invitation : pour ça, il y a ${mention(salons.partenariats)}.`)],
     }, 'vitrine', phrase(/Vos serveurs/)],
@@ -465,7 +552,7 @@ async function refaire(interaction) {
   let pubRefaite = false;
   try {
     const pub = {};
-    if (!reglages.partenariat.pub || ANCIENNE_PUB.test(reglages.partenariat.pub)) pub['partenariat.pub'] = TEXTES.partenariatPub;
+    if (pubAncienne(reglages.partenariat.pub)) pub['partenariat.pub'] = TEXTES.partenariatPub;
     if (!reglages.partenariat.lien && config.support?.invitation) pub['partenariat.lien'] = config.support.invitation;
     if (Object.keys(pub).length) {
       reglages = await Reglages.modifier(guild.id, pub);
@@ -496,7 +583,7 @@ async function refaire(interaction) {
     `${E('ok')} **Les panneaux sont refaits.**`,
     refaits.length ? `> ${refaits.length} modifié(s) sur place : ${refaits.join(', ')}.`.slice(0, 600) : '',
     poses.length ? `> ${poses.length} posé(s) : ${poses.join(', ')}.`.slice(0, 400) : '',
-    pubRefaite ? '> La pub du serveur est mise à jour (`/config` (réglage « Partenariats ») pour la relire) : le lien du serveur d\'abord, puis celui du bot, et sa bannière en bas.' : '',
+    pubRefaite ? '> La pub du serveur est mise à jour (`/poulpi` (réglage « Partenariats ») pour la relire) : le lien du serveur d\'abord, puis celui du bot, et sa bannière en bas.' : '',
     '> Les tickets, les idées et les messages de bienvenue à venir prennent le nouveau style tout seuls.',
     notes.length ? `${E('non')} **Ce que Discord a refusé**\n${notes.slice(0, 6).map((note) => `> ${note}`.slice(0, 180)).join('\n')}` : '',
   ].filter(Boolean).join('\n');
@@ -788,15 +875,16 @@ async function installer(interaction, [action, mode]) {
     `${E('ok')} **Le serveur de support est en place.**`,
     `> ${bilan.crees} rôle(s) et salon(s) créés, ${bilan.repris} déjà là.`,
     bilan.ranges ? `> ${pluriel(bilan.ranges, 'salon')} d'avant dans « Archives » : cachés, leurs messages gardés.` : '',
-    regle ? '> Poulpi est réglé pour ce serveur. Tout se retouche avec `/config`.' : '',
+    regle ? '> Poulpi est réglé pour ce serveur. Tout se retouche avec `/poulpi`.' : '',
     poses.length ? `> ${pluriel(poses.length, 'salon')} garni(s) : ${poses.join(', ')}.`.slice(0, 400) : '',
   ];
   const reste = [
     '**Ce qu\'il te reste à faire**',
     '> **1.** Le nom et l\'icône du serveur : Paramètres du serveur > Vue d\'ensemble.',
-    `> **2.** Donne le rôle ${bilan.roles.equipe ? `<@&${bilan.roles.equipe.id}>` : "de l'équipe"} à ceux qui t'aident.`,
-    '> **3.** `/config` (réglage « Partenariats ») : écris le lien d\'invitation du serveur, et relis la pub.',
-    '> **4.** Quand tout te convient, supprime toi-même ce qui est dans « Archives » : moi, je ne supprime rien.',
+    `> **2.** Donne le rôle ${bilan.roles.equipe ? `<@&${bilan.roles.equipe.id}>` : "de l'équipe"} à toute l'équipe, et son rôle d'étage (Support, Modération…) à chacun.`,
+    `> **3.** Un nouveau du support reçoit aussi ${bilan.roles.essai ? `<@&${bilan.roles.essai.id}>` : 'le rôle « Support en essai »'}, le temps de faire ses preuves.`,
+    '> **4.** `/poulpi` (réglage « Partenariats ») : écris le lien d\'invitation du serveur, et relis la pub.',
+    '> **5.** Quand tout te convient, supprime toi-même ce qui est dans « Archives » : moi, je ne supprime rien.',
   ];
   const refus = notes.length
     ? [`${E('non')} **Ce que Discord a refusé** (corrige, puis relance la commande)`, ...notes.slice(0, 8).map((note) => `> ${note}`.slice(0, 180)), notes.length > 8 ? `> … et ${notes.length - 8} autre(s).` : '']
@@ -806,7 +894,7 @@ async function installer(interaction, [action, mode]) {
 }
 
 module.exports = {
-  // `reservee` : déclarée sur le seul serveur de support (index.js), absente de /help et de /config (« Commandes »)
+  // `reservee` : déclarée sur le seul serveur de support (index.js), absente de /poulpi
   commandes: [{ data, execute, categorie: 'Panneaux', reservee: true }],
   composants: { support: installer, faq: repondre },
   TEXTES,

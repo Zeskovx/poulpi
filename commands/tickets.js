@@ -11,9 +11,9 @@
 //    « C'est réglé »       le membre prévient l'équipe ;
 //    « Fermer le ticket »  l'équipe ferme : le salon est supprimé.
 //  L'ouverture et la fermeture laissent chacune une ligne dans le salon
-//  des logs du serveur (/config (« Logs de modération »)).
+//  des logs du serveur (/poulpi (« Logs de modération »)).
 //
-//  /config (« Tickets ») choisit le rôle de l'équipe, la catégorie où ranger
+//  /poulpi (« Tickets ») choisit le rôle de l'équipe, la catégorie où ranger
 //  les tickets, et la transcription. Sans réglage : la catégorie du
 //  panneau, les personnes qui peuvent gérer les salons, pas de
 //  transcription.
@@ -163,7 +163,7 @@ async function execute(interaction) {
     Transcription.active(interaction.guild, interaction.reglages)
       ? `> ${E('citation')} À la fermeture, une transcription du ticket est jointe au salon des logs. Le panneau et chaque ticket le disent aux membres.`
       : '',
-    'Pour changer le rôle, la catégorie ou la transcription : `/config` (réglage « Tickets »). Pour d\'autres motifs : repose le panneau avec l\'option `motifs`. Pour changer son texte : clic droit dessus > Applications > Modifier l\'embed.',
+    'Pour changer le rôle, la catégorie ou la transcription : `/poulpi` (réglage « Tickets »). Pour d\'autres motifs : repose le panneau, les motifs se cochent dans `/poulpi` > « Poser ici… » > Tickets. Pour changer son texte : clic droit dessus > Applications > Modifier l\'embed.',
     Habillage.manque(interaction.reglages, salon),
   ];
   await direEnPrive(interaction, lignes.filter(Boolean).join('\n'));
@@ -400,7 +400,9 @@ async function aiguiller(interaction, [action, ...suite]) {
 }
 
 module.exports = {
-  commandes: [{ data, execute, categorie: 'Panneaux' }],
+  // Plus de commande « / » : tout se pose et se règle depuis /poulpi
+  commandes: [],
+  execute,
   composants: { ticket: aiguiller },
   SORTE,
   panneau,

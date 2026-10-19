@@ -177,7 +177,7 @@ async function sonner(client, guildId, salonId) {
   if (!guild) return false;
   const reglages = await Reglages.lire(guildId);
   const rappel = trouver(reglages, salonId);
-  // Arrêté entre-temps (/rappel, /config (« Tout remettre par défaut »)), ou en attente du prochain /bump : plus rien à faire
+  // Arrêté entre-temps (/rappel, /poulpi (« Tout remettre par défaut »)), ou en attente du prochain /bump : plus rien à faire
   if (!rappel || !rappel.prochain) return false;
   // Une minuterie plus vieille que le réglage : on attend la bonne heure
   if (rappel.prochain - Date.now() > 60000) {

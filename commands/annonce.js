@@ -89,7 +89,7 @@ async function formulaireEnvoye(interaction, [salonId, roleId, choisie]) {
     const message = await Habillage.envoyer(salon, { embeds: [embed], components: Embed.rangeeDe(boutons), ...prevenir }, { reglages, motif });
     // Pourquoi l'annonce est partie sans sa bannière, quand c'est le cas
     const sansBanniere = Habillage.mode(reglages) !== 'tout'
-      ? 'Sans bannière : elles sont coupées sur ce serveur. Pour les remettre : `/config` (réglage « Images des encarts »).'
+      ? 'Sans bannière : elles sont coupées sur ce serveur. Pour les remettre : `/poulpi` (réglage « Images des encarts »).'
       : Habillage.manque(reglages, salon);
     await direEnPrive(interaction, `${E('ok')} Annonce publiée : ${message.url}${note}${sansBanniere ? `\n${sansBanniere}` : ''}\nPour la changer : clic droit dessus > Applications > Modifier l'embed.`);
   } catch (e) {
@@ -98,7 +98,9 @@ async function formulaireEnvoye(interaction, [salonId, roleId, choisie]) {
 }
 
 module.exports = {
-  commandes: [{ data, execute, categorie: 'Serveur' }],
+  // Plus de commande « / » : tout se pose et se règle depuis /poulpi
+  commandes: [],
+  execute,
   composants: { annonce: formulaireEnvoye },
   BANNIERES,
 };

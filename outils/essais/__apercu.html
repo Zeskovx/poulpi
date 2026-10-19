@@ -1,12 +1,67 @@
 <!doctype html>
 <meta charset="utf-8">
 <title>Aperçu</title>
-<!-- Montre les images que le bot fabrique (citation, fiche de couleur, passeport), dessinées par
-     le vrai code du bot avec la vraie police, dans Chrome. Sert à juger le rendu à l'œil.
+<!-- Montre les images que le bot fabrique (bannières, trait, passeport), dessinées par le vrai
+     code du bot avec la vraie police, dans Chrome. Sert à juger le rendu à l'œil.
+       /__apercu.html                          toutes les bannières, à la couleur du bot
+       /__apercu.html?vues=encarts             des encarts habillés, comme dans Discord (sombre et clair)
+       /__apercu.html?vues=bannieres&couleur=5865f2&serveur=Mon%20serveur&motifs=tickets,roles
+       /__apercu.html?vues=passeport,passeportLong
      Fichier d'essai : il ne part pas sur l'hébergeur. -->
 <style>
-  body { margin: 0; padding: 24px; background: #2b2d31; display: grid; gap: 24px; justify-items: start; font: 16px sans-serif; color: #ddd; }
-  canvas { max-width: 100%; height: auto; border-radius: 8px; }
+  body { margin: 0; padding: 24px; background: #2b2d31; display: grid; gap: 18px; justify-items: start; font: 15px 'Segoe UI', sans-serif; color: #dbdee1; }
+  canvas { display: block; max-width: 100%; height: auto; }
+  .grille { display: grid; grid-template-columns: repeat(2, 600px); gap: 14px; }
+  .grille canvas { width: 600px; border-radius: 6px; }
+  .theme { padding: 20px 24px; display: grid; gap: 14px; }
+  .sombre { background: #313338; color: #dbdee1; }
+  .clair { background: #ffffff; color: #313338; }
+  /* Un encart, tel que Discord le montre : 520 px de large au plus, une barre de couleur à gauche */
+  .encart { width: 520px; box-sizing: border-box; border-left: 4px solid var(--c); border-radius: 4px; padding: 10px 16px 14px 12px; display: grid; gap: 8px; }
+  .sombre .encart { background: #2b2d31; }
+  .clair .encart { background: #f2f3f5; }
+  .encart canvas { width: 100%; border-radius: 4px; }
+  .encart h3 { margin: 0; font-size: 20px; }
+  .encart p { margin: 0; line-height: 1.4; font-size: 14px; }
+  .encart q { display: block; quotes: none; border-left: 4px solid #4e5058; padding-left: 10px; }
+  .message { display: grid; gap: 4px; }
+  .boutons { display: flex; gap: 8px; margin-top: 4px; }
+  .boutons span { background: #5865f2; color: #fff; border-radius: 8px; padding: 7px 14px; font-size: 14px; font-weight: 600; }
+  .boutons span.gris { background: #4e5058; }
+  .boutons span.rouge { background: #da373c; }
+  .boutons span.vert { background: #248046; }
+  small { color: #949ba4; }
+  /* Les champs d'un encart : trois colonnes, ou toute la largeur ; les émojis du bot dans le texte ; un bouton-lien */
+  .encart .champs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; margin-top: 4px; }
+  .encart .champs div { display: grid; gap: 4px; align-content: start; font-size: 14px; line-height: 1.45; }
+  .encart .champs div.large { grid-column: 1 / -1; }
+  .encart canvas.emoji, .boutons canvas.emoji { display: inline-block; width: 20px; height: 20px; vertical-align: -4px; border-radius: 0; }
+  .encart h3 canvas.emoji { width: 26px; height: 26px; vertical-align: -5px; }
+  .encart q b, .encart p b { color: #f2f3f5; }
+  .mention { background: rgba(88, 101, 242, .3); color: #c9cdfb; border-radius: 3px; padding: 0 2px; font-weight: 500; }
+  .boutons span.lien { display: inline-flex; align-items: center; gap: 6px; }
+  .cote { display: grid; grid-template-columns: repeat(2, 520px); gap: 28px; align-items: start; }
+  /* Un menu déroulant de Discord : fermé (une ligne), ou ouvert (ses choix) */
+  .menu { width: 520px; box-sizing: border-box; background: #1e1f22; border: 1px solid #111214; border-radius: 6px; font-size: 14px; }
+  .menu .invite { padding: 10px 12px; color: #949ba4; display: flex; justify-content: space-between; }
+  .menu .choix { padding: 8px 12px; display: grid; grid-template-columns: 26px auto; gap: 0 8px; align-items: center; border-top: 1px solid #2b2d31; }
+  .menu .choix b { color: #f2f3f5; font-weight: 600; }
+  .menu .choix small { grid-column: 2; }
+  .menu .choix.coche { background: #35373c; }
+  .menu canvas.emoji { width: 22px; height: 22px; grid-row: span 2; }
+  .legende { font-size: 13px; color: #949ba4; margin: 0 0 2px; }
+  .message > p { margin: 0; font-size: 15px; line-height: 1.4; }
+  .message > p canvas.emoji { display: inline-block; width: 20px; height: 20px; vertical-align: -4px; }
+  /* « nu=1 » : l'image seule, à sa taille, sur fond transparent (pour en faire un fichier) */
+  body.nu { padding: 0; gap: 0; background: transparent; }
+  /* Le serveur de support : la liste de ses salons à gauche, ses panneaux à droite */
+  .serveur { display: grid; grid-template-columns: 270px auto; align-items: start; }
+  .salons { background: #2b2d31; padding: 14px 10px 18px; min-height: 100%; box-sizing: border-box; }
+  .salons h2 { margin: 2px 8px 14px; font-size: 16px; color: #f2f3f5; }
+  .salons h4 { margin: 16px 8px 4px; font-size: 12px; font-weight: 700; color: #949ba4; }
+  .salons p { margin: 0; padding: 5px 8px 5px 30px; font-size: 15px; color: #949ba4; position: relative; }
+  .salons p::before { content: '#'; position: absolute; left: 10px; font-size: 19px; top: 1px; color: #80848e; }
+  .salons p.vocal::before { content: '♪'; font-size: 15px; top: 5px; }
 </style>
 <body>
 <script type="module">
@@ -44,10 +99,8 @@ for (const [fichier, graisse] of [['Outfit-Medium.ttf', '500'], ['Outfit-Bold.tt
   document.fonts.add(await new FontFace('Outfit', `url(data:font/ttf;base64,${polices[fichier]})`, { weight: graisse }).load());
 }
 
-const Citation = charger('commands/citation.js');
-const Couleur = charger('commands/couleur.js');
-const Couleurs = charger('utils/couleurs.js');
 const Passeport = charger('utils/passeport.js');
+const Habillage = charger('utils/habillage.js');
 
 // Un avatar d'essai : un disque dessiné
 const avatar = toile(128, 128);
@@ -56,18 +109,322 @@ g.fillStyle = '#5865f2'; g.fillRect(0, 0, 128, 128);
 g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 52, 24, 0, 7); g.fill(); g.beginPath(); g.arc(64, 124, 44, 0, 7); g.fill();
 
 const p = new URLSearchParams(location.search);
+const couleur = parseInt(p.get('couleur') || 'f0795a', 16);
+const serveur = p.get('serveur') ?? 'Palama';
+// Une copie de l'image : la même bannière peut être montrée deux fois
+const copie = (image) => { const c = toile(image.width, image.height); c.getContext('2d').drawImage(image, 0, 0); return c; };
+const el = (balise, classe, html) => { const e = document.createElement(balise); if (classe) e.className = classe; if (html !== undefined) e.innerHTML = html; return e; };
+
+/**
+ * Un message habillé, comme Discord le montre : la bannière dans un premier encart, le texte et le trait dans le second.
+ * `sur` : ce qui est écrit sur la bannière à la place du texte du motif ({ titre, phrase, numero }).
+ */
+function message(motif, teinte, titre, lignes, boutons = [], sur = {}) {
+  const m = el('div', 'message');
+  const hex = `#${teinte.toString(16).padStart(6, '0')}`;
+  if (motif) { const haut = el('div', 'encart'); haut.style.setProperty('--c', hex); haut.append(copie(Habillage.banniere(motif, { couleur: teinte, serveur, ...sur }))); m.append(haut); }
+  const bas = el('div', 'encart'); bas.style.setProperty('--c', hex);
+  bas.append(el('h3', '', titre), ...lignes.map((l) => el('p', '', l)), copie(Habillage.trait(teinte)));
+  m.append(bas);
+  if (boutons.length) { const rangee = el('div', 'boutons'); for (const [texte, classe] of boutons) rangee.append(el('span', classe || '', texte)); m.append(rangee); }
+  return m;
+}
+
 const vues = {
-  citation: () => Citation.dessiner({ texte: "Franchement ce serveur est le meilleur que j'ai rejoint cette année, l'ambiance est incroyable et le staff répond toujours vite.", nom: 'Léa la Tortue', date: '3 octobre 2026', avatar }),
-  courte: () => Citation.dessiner({ texte: 'GG à tous !', nom: 'Tom', date: '3 octobre 2026', avatar: null }),
-  longue: () => Citation.dessiner({ texte: ('Une phrase assez longue pour remplir la carte, encore et encore. ').repeat(14) + 'https://exemple.fr/' + 'a'.repeat(120), nom: 'Un pseudo vraiment très très long pour voir comment il est coupé sur la carte', date: '28 septembre 2026', avatar }),
-  couleur: () => Couleur.dessiner(Couleurs.lire(p.get('code') || '#f0795a')),
-  sombre: () => Couleur.dessiner(Couleurs.lire('#10201a')),
-  claire: () => Couleur.dessiner(Couleurs.lire('#ede6d6')),
+  bannieres: () => {
+    const grille = el('div', 'grille');
+    const motifs = (p.get('motifs') || Object.keys(Habillage.MOTIFS).join(',')).split(',');
+    for (const motif of motifs) grille.append(copie(Habillage.banniere(motif, { couleur, serveur })));
+    return grille;
+  },
+  // Les cartes (utils/cartes.js) : la bienvenue d'un membre, la fiche d'un serveur. Le portrait est un
+  // faux avatar dessiné ici (la page ne télécharge rien) ; la troisième carte montre l'initiale de secours.
+  cartes: () => {
+    const grille = el('div', 'grille');
+    const Cartes = charger('utils/cartes.js');
+    const Dessin = charger('utils/dessin.js');
+    const Mascotte = charger('utils/mascotte.js');
+    const portrait = toile(256, 256);
+    const g = portrait.getContext('2d');
+    g.fillStyle = '#f7cf4a';
+    g.fillRect(0, 0, 256, 256);
+    g.translate(128, 140);
+    g.scale(0.3, 0.3);
+    g.translate(-Mascotte.CENTRE.x, -Mascotte.CENTRE.y);
+    Mascotte.dessiner(g, { bulles: false });
+    const vraie = Dessin.imageDistante;
+    const poser = async (o, avecPortrait) => {
+      Dessin.imageDistante = async () => (avecPortrait ? portrait : null);
+      const image = await Cartes.dessiner(o);
+      Dessin.imageDistante = vraie;
+      grille.append(copie(image));
+    };
+    (async () => {
+      await poser({ etiquette: 'Bienvenue', nom: 'LÉA MARTIN', pastilles: ['Membre n°128', serveur], couleur, image: 'x' }, true);
+      await poser({ etiquette: 'Le serveur', nom: serveur.toUpperCase(), pastilles: ['128 membres', '24 salons', '12 rôles', '3 boosts', 'Depuis 2026'], couleur: 0x5865f2, image: 'x' }, true);
+      await poser({ etiquette: 'Bienvenue', nom: 'UN PSEUDO VRAIMENT TRÈS LONG POUR VOIR', pastilles: ['Membre n°4', 'Le Repaire des Gamers'], couleur: 0x70af5c, initiale: 'Un' }, false);
+      await poser({ etiquette: 'Le serveur', nom: 'PALAMA', pastilles: ['57 membres', '61 salons', '108 rôles', 'Depuis 2026'], couleur: 0xe2554a, initiale: 'Palama' }, false);
+    })();
+    return grille;
+  },
+  // La fiche de /infos-serveur, montrée d'après le VRAI encart de la commande (commands/utilitaires.js) :
+  // sa carte, son titre, ses champs en colonnes, ses boutons. Deux serveurs : un grand, bien rempli, et
+  // un petit, sans rien de facultatif. Les émojis sont ceux du bot, dessinés par son atelier.
+  infos: () => {
+    const boite = el('div', 'theme sombre cote');
+    const EM = charger('utils/emojis.js');
+    EM.E = (cle) => `<:${cle}:1>`;
+    const Util = charger('commands/utilitaires.js');
+    const Cartes = charger('utils/cartes.js');
+    const Dessin = charger('utils/dessin.js');
+    const Mascotte = charger('utils/mascotte.js');
+    const Atelier = charger('utils/emojis-atelier.js');
+    const DESSINS = { ...charger('utils/emojis-dessins.js').DESSINS, ...charger('utils/emojis-dessins-suite.js').DESSINS, ...charger('utils/emojis-dessins-plus.js').DESSINS };
+    const portrait = toile(256, 256);
+    const g2 = portrait.getContext('2d');
+    g2.fillStyle = '#f7cf4a';
+    g2.fillRect(0, 0, 256, 256);
+    g2.translate(128, 140);
+    g2.scale(0.3, 0.3);
+    g2.translate(-Mascotte.CENTRE.x, -Mascotte.CENTRE.y);
+    Mascotte.dessiner(g2, { bulles: false });
+    const jour = (ms) => new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    const ilYA = (ms) => { const mois = Math.round((Date.now() - ms) / 2629800000); return mois >= 24 ? `il y a ${Math.floor(mois / 12)} ans` : mois >= 12 ? 'il y a 1 an' : `il y a ${Math.max(mois, 1)} mois`; };
+    // Le texte d'un encart, tel que Discord l'affiche : gras, mentions, dates, émojis du bot
+    const phrase = (t) => t
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/&lt;:(\w+):\d+>/g, '<i data-e="$1"></i>')
+      .replace(/&lt;@\d+>/g, '<span class="mention">@Nélio</span>')
+      .replace(/&lt;#\d+>/g, '<span class="mention"># règlement</span>')
+      .replace(/&lt;t:(\d+):D>/g, (_, s) => jour(s * 1000))
+      .replace(/&lt;t:(\d+):R>/g, (_, s) => ilYA(s * 1000))
+      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(/\\([*_~`|>#.-])/g, '$1');
+    const bloc = (texte) => {
+      const sortie = [];
+      let cite = [];
+      const vider = () => { if (cite.length) { sortie.push(`<q>${cite.join('<br>')}</q>`); cite = []; } };
+      for (const l of texte.split('\n')) {
+        if (l.startsWith('> ')) cite.push(phrase(l.slice(2)));
+        else { vider(); sortie.push(l.startsWith('## ') ? `<h3>${phrase(l.slice(3))}</h3>` : `<p>${phrase(l)}</p>`); }
+      }
+      vider();
+      return sortie.join('');
+    };
+    const dessinerLesEmojis = (racine) => {
+      for (const i of racine.querySelectorAll('i[data-e]')) {
+        const c = copie(Atelier.dessinerIcone(DESSINS[i.dataset.e], 128));
+        c.className = 'emoji';
+        i.replaceWith(c);
+      }
+    };
+    const salons = (texte, vocal, categories) => new Map([
+      ...Array.from({ length: texte }, (_, n) => [`t${n}`, { type: F.ChannelType.GuildText }]),
+      ...Array.from({ length: vocal }, (_, n) => [`v${n}`, { type: F.ChannelType.GuildVoice }]),
+      ...Array.from({ length: categories }, (_, n) => [`c${n}`, { type: F.ChannelType.GuildCategory }]),
+    ]);
+    const montrer = async (guild, teinte, enLigne, avecPortrait) => {
+      const m = el('div', 'message');
+      const hex = `#${teinte.toString(16).padStart(6, '0')}`;
+      const encartVrai = Util.fiche(guild, { couleur: teinte, footer: '' }, { enLigne }).data;
+      const vraie = Dessin.imageDistante;
+      Dessin.imageDistante = async () => (avecPortrait ? portrait : null);
+      const carte = await Cartes.serveur(guild, { couleur: teinte });
+      Dessin.imageDistante = vraie;
+      const haut = el('div', 'encart');
+      haut.style.setProperty('--c', hex);
+      haut.append(copie(carte));
+      const bas = el('div', 'encart');
+      bas.style.setProperty('--c', hex);
+      bas.innerHTML = `${bloc(encartVrai.description)}<div class="champs">${encartVrai.fields.map((c) => `<div class="${c.inline ? '' : 'large'}"><b>${phrase(c.name)}</b>${bloc(c.value)}</div>`).join('')}</div>`;
+      bas.append(copie(Habillage.trait(teinte)));
+      if (encartVrai.footer) bas.append(el('small', '', encartVrai.footer.text));
+      dessinerLesEmojis(bas);
+      m.append(haut, bas);
+      const rangee = el('div', 'boutons');
+      for (const b of Util.boutons(guild).flatMap((r) => r.components)) rangee.append(el('span', 'gris lien', `<i data-e="${b.data.emoji.name}"></i>${b.data.label} ↗`));
+      dessinerLesEmojis(rangee);
+      if (rangee.children.length) m.append(rangee);
+      boite.append(m);
+    };
+    (async () => {
+      await montrer({
+        id: '1473101090848243827', name: serveur, description: 'Le serveur du bot Poulpi : de l’aide pour l’installer, les nouveautés et tes idées.', memberCount: 1284, ownerId: '1',
+        createdTimestamp: Date.UTC(2024, 1, 16), premiumSubscriptionCount: 5, premiumTier: 1, verificationLevel: 2, explicitContentFilter: 2, rulesChannelId: '2', features: ['COMMUNITY'], vanityURLCode: null,
+        channels: { cache: salons(19, 4, 7) }, roles: { cache: { size: 13 } }, emojis: { cache: { size: 42 } }, stickers: { cache: { size: 6 } },
+        iconURL: () => 'https://cdn.discordapp.com/icons/1/a.png', bannerURL: () => 'https://cdn.discordapp.com/banners/1/b.png',
+      }, couleur, 312, true);
+      await montrer({
+        id: '1500000000000000042', name: 'Le Repaire des Gamers', description: null, memberCount: 57, ownerId: '1',
+        createdTimestamp: Date.UTC(2026, 6, 3), premiumSubscriptionCount: 0, premiumTier: 0, verificationLevel: 0, explicitContentFilter: 0, rulesChannelId: null, features: [], vanityURLCode: null,
+        channels: { cache: salons(8, 2, 0) }, roles: { cache: { size: 6 } }, emojis: { cache: { size: 1 } }, stickers: { cache: { size: 0 } },
+        iconURL: () => null, bannerURL: () => null,
+      }, 0x70af5c, null, false);
+    })();
+    return boite;
+  },
+  // La commande /config, montrée d'après son VRAI code (commands/config.js) : l'encart de tous les
+  // réglages avec son menu déroulant ouvert, puis la fiche d'un réglage (les tickets) telle qu'elle
+  // s'ouvre à la place. Les émojis sont ceux du bot.
+  config: () => {
+    const boite = el('div', 'theme sombre cote');
+    const EM = charger('utils/emojis.js');
+    EM.E = (cle) => `<:${cle}:1>`;
+    const Cfg = charger('commands/config.js');
+    const Reg = charger('utils/reglages.js');
+    // La page n'a pas de base de données : on fait comme si elle répondait, pour voir l'encart d'un vrai serveur
+    Reg.etat = () => 'ok';
+    const nomEmoji = (e) => (typeof e === 'string' ? (/<:(\w+):/.exec(e) || [])[1] : e?.name);
+    const Atelier = charger('utils/emojis-atelier.js');
+    const DESSINS = { ...charger('utils/emojis-dessins.js').DESSINS, ...charger('utils/emojis-dessins-suite.js').DESSINS, ...charger('utils/emojis-dessins-plus.js').DESSINS };
+    const emoji = (cle) => { const c = copie(Atelier.dessinerIcone(DESSINS[cle], 128)); c.className = 'emoji'; return c; };
+    const phrase = (t) => String(t)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/&lt;:(\w+):\d+>/g, '<i data-e="$1"></i>')
+      .replace(/&lt;@&amp;\d+>/g, '<span class="mention">@Équipe</span>')
+      .replace(/&lt;#(\d+)>/g, (_, id) => `<span class="mention"># ${{ 10: 'bienvenue', 11: 'idées', 12: 'logs', 13: 'signalements' }[id] || 'salon'}</span>`)
+      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\\([*_~`|>#.-])/g, '$1');
+    const bloc = (texte) => {
+      const sortie = [];
+      let cite = [];
+      const vider = () => { if (cite.length) { sortie.push(`<q>${cite.join('<br>')}</q>`); cite = []; } };
+      for (const l of String(texte).split('\n')) {
+        if (l.startsWith('> ')) cite.push(phrase(l.slice(2)));
+        else { vider(); if (l.trim()) sortie.push(`<p>${phrase(l)}</p>`); }
+      }
+      vider();
+      return sortie.join('');
+    };
+    const poserLesEmojis = (racine) => { for (const i of racine.querySelectorAll('i[data-e]')) i.replaceWith(emoji(i.dataset.e)); };
+    const collection = (paires) => { const m = new Map(paires); return m; };
+    const guild = {
+      id: '1', name: serveur, client: {},
+      channels: { cache: collection([['10', { id: '10', name: 'bienvenue', type: 0, isTextBased: () => true, permissionsFor: () => ({ has: () => true }) }], ['11', { id: '11', name: 'idées', type: 0 }], ['12', { id: '12', name: 'logs', type: 0, isTextBased: () => true, permissionsFor: () => ({ has: () => true }) }], ['13', { id: '13', name: 'signalements', type: 0 }], ['20', { id: '20', name: 'Tickets', type: 4 }]]) },
+      roles: { cache: collection([['30', { id: '30', name: 'Équipe' }]]) },
+      members: { me: {} },
+    };
+    const reglages = JSON.parse(JSON.stringify(Reg.DEFAUTS));
+    Object.assign(reglages, { couleur, commandesCoupees: ['8ball'], rappels: [{ salon: '10', heures: 2 }] });
+    Object.assign(reglages.bienvenue, { salon: '10' });
+    Object.assign(reglages.suggestions, { salon: '11' });
+    Object.assign(reglages.tickets, { role: '30', categorie: '20' });
+    Object.assign(reglages.logs, { salon: '12' });
+    Object.assign(reglages.signalement, { salon: '13', role: '30' });
+    const hex = `#${couleur.toString(16).padStart(6, '0')}`;
+    // Un message du bot : son texte, son encart (titre, texte, champs), puis ses boutons et ses menus
+    const montrer = (charge, legende, ouvert = -1) => {
+      const m = el('div', 'message');
+      m.append(el('p', 'legende', legende));
+      if (charge.content) m.append(el('p', '', phrase(charge.content)));
+      const e = charge.embeds[0].data;
+      const enc = el('div', 'encart');
+      enc.style.setProperty('--c', hex);
+      enc.innerHTML = `<h3>${phrase(e.title)}</h3>${bloc(e.description || '')}${(e.fields || []).length ? `<div class="champs">${e.fields.map((c) => `<div class="large"><b>${phrase(c.name)}</b>${bloc(c.value)}</div>`).join('')}</div>` : ''}`;
+      m.append(enc);
+      charge.components.forEach((rangee, n) => {
+        const premier = rangee.components[0].data;
+        if (premier.type === 2) {
+          const boutons = el('div', 'boutons');
+          for (const b of rangee.components) boutons.append(el('span', b.data.style === 1 ? '' : 'gris lien', `${nomEmoji(b.data.emoji) ? `<i data-e="${nomEmoji(b.data.emoji)}"></i>` : ''}${b.data.label}`));
+          m.append(boutons);
+        } else {
+          const menu = el('div', 'menu');
+          menu.append(el('div', 'invite', `<span>${premier.placeholder || ''}</span><span>${n === ouvert ? '▴' : '▾'}</span>`));
+          const choix = premier.options || [];
+          for (const o of (n === ouvert ? choix : choix.filter((x) => x.default))) {
+            menu.append(el('div', `choix${o.default ? ' coche' : ''}`, `${nomEmoji(o.emoji) ? `<i data-e="${nomEmoji(o.emoji)}"></i>` : '<span></span>'}<b>${o.label}</b>${o.description ? `<small>${o.description}</small>` : ''}`));
+          }
+          m.append(menu);
+        }
+      });
+      poserLesEmojis(m);
+      boite.append(m);
+    };
+    montrer(Cfg.tout(reglages, guild), '/config : l’encart de tous les réglages, et son menu déroulant (ici ouvert)', 0);
+    montrer(Cfg.fiche('tickets', reglages, guild), 'Après avoir choisi « Tickets » : sa fiche s’ouvre à la place, et tout s’y change', 3);
+    return boite;
+  },
+  // La bannière de la pub du serveur de support (un fichier du site : poulpi-banniere.png). Pour la
+  // refaire : bash apercu.sh … "vues=pub&nu=1" 260 1200, avec un fond transparent (voir LISEZ-MOI).
+  pub: () => copie(Habillage.banniere('panneau', { couleur, serveur: p.get('surtitre') ?? 'Bot Discord gratuit', titre: p.get('titre') ?? 'Poulpi', phrase: p.get('phrase') ?? 'La boîte à outils de ton serveur' })),
+  couleurs: () => {
+    const grille = el('div', 'grille');
+    for (const [teinte, nom] of [[0xf0795a, 'Palama'], [0x70af5c, 'Le Repaire des Gamers'], [0x5865f2, 'Un nom de serveur vraiment très long pour voir comment il est coupé'], [0x10201a, 'Sombre'], [0xffffff, 'Blanc'], [0xe2554a, '日本語サーバー'], [0xf2c744, '🔥 Clan Phénix 🔥'], [0x9b7fd4, '']]) {
+      grille.append(copie(Habillage.banniere(p.get('motif') || 'tickets', { couleur: teinte, serveur: nom })));
+    }
+    return grille;
+  },
+  // Les bannières d'un ticket ouvert : le ticket numéroté au trait, le titre est le motif
+  numeros: () => {
+    const grille = el('div', 'grille');
+    for (const [motif, titre, phrase, numero, teinte] of [
+      ['ticket', 'Aide', 'Ouvert le 10 octobre à 14:32', 42, 0xf0795a],
+      ['ticket', 'Lot gagné', 'Ouvert le 3 janvier à 09:05', 1287, 0xf2c744],
+      ['ticket', 'Une question sur le règlement', 'Ouvert le 28 décembre à 23:59', 7, 0x5865f2],
+      ['partenaire', '', 'Ouvert le 10 octobre à 18:20', 315, 0x70af5c],
+      ['entete', '', '', 0, 0x9b7fd4],
+      ['beta', '', '', 0, 0xedede8],
+    ]) grille.append(copie(Habillage.banniere(motif, { couleur: teinte, serveur, titre, phrase: phrase || undefined, numero })));
+    return grille;
+  },
+  traits: () => {
+    const boite = el('div', 'grille');
+    for (const teinte of [0xf0795a, 0x70af5c, 0x5865f2, 0xe2554a, 0x5c6b62, 0xffffff]) boite.append(copie(Habillage.trait(teinte)));
+    return boite;
+  },
+  encarts: () => {
+    const boite = el('div');
+    for (const theme of ['sombre', 'clair']) {
+      const t = el('div', `theme ${theme}`);
+      t.append(
+        message('panneau', couleur, 'Besoin de l’équipe ?', ['<q>Choisis ce qui correspond à ta demande : tout se passe en privé avec l’équipe.</q>', '<b>Ouvrir un ticket</b><q>Une question, un souci : un salon privé s’ouvre entre toi et l’équipe.</q>', '<b>Signaler</b><q>Un membre pose problème ? Ton signalement arrive directement à l’équipe.</q>'], [['Ticket'], ['Signaler', 'rouge'], ['Partenariat', 'gris'], ['Une idée', 'gris']]),
+        message('annonce', 0x70af5c, 'Le serveur passe à 500 membres', ['<q>Merci à tous ! Pour fêter ça, un giveaway démarre ce soir.</q>']),
+        message(null, 0x5865f2, 'Quel jeu pour la soirée de samedi ?', ['1️⃣ Minecraft', '2️⃣ Among Us', '<q>Vote avec les réactions.</q>']),
+      );
+      boite.append(t);
+    }
+    return boite;
+  },
+  // Les tickets et les partenariats, du panneau au salon privé
+  tickets: () => {
+    const boite = el('div');
+    const t = el('div', 'theme sombre');
+    t.append(
+      message('tickets', couleur, 'Besoin de l’équipe ?', ['<q>Choisis le motif de ta demande : un salon privé s’ouvre entre toi et l’équipe.<br>Explique ta demande, on te répond dès que possible.</q>', '<b>Les motifs</b><q><b>Aide</b> : Une question, un souci sur le serveur.<br><b>Lot gagné</b> : Tu as gagné un giveaway : viens chercher ton lot.</q>', '<b>Bon à savoir</b><q>Un seul ticket à la fois, et un peu de patience : l’équipe est bénévole.<br>Fermé, le ticket est supprimé : rien n’en est gardé.</q>'], [['Aide'], ['Lot gagné', 'gris']]),
+      message('ticket', couleur, 'Aide · ticket n°4821', ['<q>Ouvert par <b>@Léa</b> (Léa).<br>Un membre de l’équipe te répond ici dès que possible.</q>', '<b>Explique ta demande</b>', '<q>Je ne vois plus le salon des annonces depuis hier soir.</q>', '<q>Demande réglée ? Clique sur <b>C’est réglé</b> : l’équipe fermera le ticket.</q>'], [['C’est réglé', 'vert'], ['Fermer le ticket', 'gris']], { titre: 'Aide', phrase: 'Ouvert le 10 octobre', numero: 4821 }),
+      message('partenariat', 0x70af5c, 'Partenariats', ['<q>Tu veux un partenariat avec <b>Palama</b> ?<br>Clique sur le bouton : lis notre règlement, puis un salon privé s’ouvre avec l’équipe.</q>', '<q>Notre pub t’y attend, et tu nous envoies la tienne.</q>'], [['Faire un partenariat']]),
+      message('partenaire', 0x70af5c, 'Partenariat avec Tom · n°5299', ['<q>Ouvert par <b>@Tom</b>, qui a lu et accepté notre règlement.</q>', '<b>Comment ça se passe</b><q><b>1.</b> Notre pub est juste en dessous : publie-la sur ton serveur.<br><b>2.</b> Envoie la tienne avec le bouton <b>Envoyer ma pub</b>.<br><b>3.</b> L’équipe relit, puis valide le partenariat.</q>'], [['Partenariat validé', 'vert'], ['Refusé', 'rouge'], ['Fermer', 'gris']], { phrase: 'Ticket n°5299 · ouvert le 10 octobre' }),
+    );
+    boite.append(t);
+    return boite;
+  },
+  // Le serveur de support : la liste de ses salons (le vrai plan, lu dans utils/support.js) et ses panneaux
+  support: () => {
+    const Support = charger('utils/support.js');
+    const boite = el('div', 'serveur');
+    const liste = el('div', 'salons');
+    liste.append(el('h2', '', serveur));
+    for (const c of Support.PLAN) {
+      liste.append(el('h4', '', c.nom));
+      for (const s of c.salons) liste.append(el('p', s.type === 'vocal' ? 'vocal' : '', s.cle === 'compteur' ? Support.nomDuCompteur(128) : s.nom));
+    }
+    const panneaux = el('div', 'theme sombre');
+    panneaux.append(
+      message('panneau', couleur, 'Besoin d’aide avec Poulpi ?', ['<q>Choisis ce qui correspond à ta demande : tout part d’ici.</q>', '<b>Une question</b><q>Tu ne sais pas comment régler ou utiliser Poulpi : un salon privé s’ouvre entre toi et l’équipe.</q>', '<b>Un bug</b><q>Quelque chose ne marche pas comme prévu : dis-nous quelle commande, et ce qui se passe.</q>', '<b>Une idée</b><q>Une fonction qui te manque ? Elle est publiée dans <b>#idées</b>, et tout le monde vote.</q>', '<b>Bon à savoir</b><q>Regarde d’abord <b>#questions-fréquentes</b> : la réponse y est peut-être déjà.<br>Un seul ticket à la fois, et un peu de patience : l’équipe est bénévole.</q>'], [['Une question'], ['Un bug', 'gris'], ['Une idée', 'gris'], ['Signaler un membre', 'rouge']]),
+      message('faq', couleur, 'Questions fréquentes', ['<q>Choisis une question dans le menu : la réponse s’affiche pour toi seul.</q>', '<q>Comment ajouter Poulpi à mon serveur ?<br>Comment le régler ?<br>Poulpi ne répond pas à une commande<br>Les bannières ne s’affichent pas<br>Comment marchent les tickets ?<br>…</q>'], [['Choisis une question', 'gris']]),
+      message('roles', couleur, 'Choisis tes notifications', ['Clique sur un bouton pour prendre le rôle. Clique de nouveau pour le rendre.', '<b>@Annonces</b> : les nouvelles de Poulpi et de son serveur<br><b>@Mises à jour</b> : chaque nouvelle version, dès sa sortie<br><b>@Testeurs</b> : pour essayer les nouveautés avant tout le monde'], [['Annonces', 'gris'], ['Mises à jour', 'gris'], ['Testeurs', 'gris']]),
+    );
+    boite.append(liste, panneaux);
+    return boite;
+  },
   passeport: () => Passeport.dessiner({ avatar, nom: 'Léa la Tortue', troisMots: 'curieuse, calme, gourmande', arriveTs: Date.UTC(2025, 5, 1, 10), delivreTs: Date.UTC(2026, 9, 4, 10), userId: '1700000000000001003', serveur: 'Palama' }),
   passeportSans: () => Passeport.dessiner({ avatar: null, nom: 'Tom', troisMots: 'grand', arriveTs: Date.UTC(2026, 0, 9, 10), delivreTs: Date.UTC(2026, 9, 4, 10), userId: '1700000000000001004', serveur: "Le serveur d'essai" }),
   passeportLong: () => Passeport.dessiner({ avatar, nom: 'Un pseudo vraiment très très long 😀', troisMots: "J'aime les longues phrases sans aucune virgule dedans", arriveTs: null, delivreTs: Date.UTC(2026, 9, 4, 10), userId: '', serveur: 'Un nom de serveur extrêmement long pour voir la coupe' }),
 };
-for (const nom of (p.get('vues') || 'citation,courte,longue,couleur,sombre,claire').split(',')) document.body.append(vues[nom]());
+if (p.get('nu')) document.body.className = 'nu';
+for (const nom of (p.get('vues') || 'bannieres').split(',')) document.body.append(vues[nom]());
 document.title = 'PRET';
 </script>
 </body>

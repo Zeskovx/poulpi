@@ -6,19 +6,19 @@
 //  bot et l'adresse de la base de données vivent dans le fichier .env.
 //
 //  Ce fichier donne les valeurs PAR DÉFAUT. Chaque serveur change ensuite
-//  sa couleur, son pied d'encart et ses systèmes avec /config : ces
+//  sa couleur, son pied d'encart et ses systèmes avec /poulpi : ces
 //  réglages-là sont rangés par serveur (utils/reglages.js).
 // ─────────────────────────────────────────────────────────────
 
 module.exports = {
-  // Le nom affiché dans /help et sur les images
+  // Le nom affiché dans /poulpi et sur les images
   nom: 'Poulpi',
 
   // Une phrase pour dire ce qu'il fait
-  devise: 'La boîte à outils de ton serveur. Gratuit, et réglable à ton goût avec /config.',
+  devise: 'La boîte à outils de ton serveur : tes panneaux et tes encarts, tout réglé avec /poulpi. Gratuit.',
 
   // Sa version : la même que dans package.json
-  version: '4.5',
+  version: '5.0',
 
   // Le serveur de support de Poulpi. La commande /installer-support n'est déclarée que
   // là-bas (commands/support.js), et le compteur de serveurs y vit (utils/support.js).
@@ -36,16 +36,16 @@ module.exports = {
   profil: {
     // Ce à quoi sert le bot, sans la liste de ses commandes, et le serveur où demander de l'aide
     description:
-      'Poulpi, la boîte à outils de ton serveur Discord : un seul panneau pour les tickets, les signalements, les partenariats et les idées, ' +
-      'des annonces avec leur bannière, des giveaways, la modération et un salon piège anti-raid.\n' +
+      'Poulpi pose les panneaux de ton serveur Discord : tickets, règlement, boîte à idées, rôles, signalement, partenariats, ' +
+      'annonces, giveaways, salon piège anti-raid. Chacun avec sa bannière, à ta couleur.\n' +
       'Gratuit. Il ne garde aucune donnée sur les membres : seulement les réglages de ton serveur.\n' +
-      'Tape /help pour tout voir.\n' +
+      'Tape /poulpi : tout est là.\n' +
       'Support : https://discord.gg/4eus6KvkdN',
-    tags: ['tickets', 'modération', 'annonces', 'giveaways', 'partenariats'], // cinq au plus
+    tags: ['tickets', 'règlement', 'suggestions', 'annonces', 'giveaways'], // cinq au plus
   },
 
   // Les couleurs des embeds (nombres) et des images (texte)
-  couleur: 0xf0795a, // corail : la couleur du bot, tant qu'un serveur n'a pas choisi la sienne
+  couleur: 0x5c1a26, // bordeaux : la couleur du logo de Poulpi, tant qu'un serveur n'a pas choisi la sienne
   couleurOk: 0x70af5c, // vert : c'est fait
   couleurErreur: 0xe0604a, // rouge doux : ça n'a pas marché
   palette: {
@@ -58,7 +58,7 @@ module.exports = {
     corail: '#f0795a',
   },
 
-  // Les liens montrés dans /help et /gif
+  // Les liens montrés dans /poulpi
   liens: {
     aide: 'https://discord.gg/4eus6KvkdN', // le serveur de Poulpi, où demander de l'aide (invitation permanente)
     site: 'https://gifnelio.netlify.app/', // le site de Nélio : les outils gratuits pour monter son serveur

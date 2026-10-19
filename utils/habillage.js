@@ -2,15 +2,17 @@
 //  habillage.js — la bannière en haut d'un encart, le trait en bas
 //
 //  Les encarts publics du bot portent une BANNIÈRE : une image dessinée
-//  par le bot (le nom du serveur et le titre sur la nuit, puis un grand
-//  aplat à la couleur de l'encart où le sujet est dessiné : une boîte aux
-//  lettres pour les tickets, un cadeau pour un giveaway…). Un encart Discord
-//  n'a pas de place pour une image en tête : la bannière occupe donc un
-//  PREMIER encart, sans texte, collé au suivant. Ils se terminent par un
-//  TRAIT : une fine ligne à leur couleur, qui les cale tous à la même
-//  largeur.
+//  par le bot dans le style de son logo. La couleur de l'encart en aplat,
+//  le sujet dessiné au trait blanc (utils/traits.js : un livre pour le
+//  règlement, une ampoule pour les idées…), le nom du serveur et le titre.
+//  Sur une couleur claire, le trait et le texte passent à l'encre sombre :
+//  la bannière va à n'importe quel serveur, quel que soit son thème.
+//  Un encart Discord n'a pas de place pour une image en tête : la bannière
+//  occupe donc un PREMIER encart, sans texte, collé au suivant. Ils se
+//  terminent par un TRAIT : une fine ligne à leur couleur, qui les cale
+//  tous à la même largeur.
 //
-//  Chaque serveur choisit avec /config (« Images des encarts ») : tout (par défaut), le
+//  Chaque serveur choisit avec /poulpi (« Images des encarts ») : tout (par défaut), le
 //  trait seul, ou aucune image. Sans la permission « Joindre des
 //  fichiers » dans un salon, ou si le moteur de dessin manque sur
 //  l'hébergeur, l'encart part sans image : rien ne casse.
@@ -21,7 +23,7 @@
 //  Discord ne sait plus retrouver ses images tout seul.
 //
 //      await Habillage.envoyer(salon, { embeds: [encart] }, { reglages, motif: 'tickets' });
-//      await Habillage.repondre(interaction, { embeds: [encart] }, { motif: 'serveur' });
+//      await Habillage.repondre(interaction, { embeds: [encart] }, { motif: 'idee' });
 //      await Habillage.modifier(message, { embeds: [nouveau] });
 // ─────────────────────────────────────────────────────────────
 
@@ -37,15 +39,15 @@ const NOM_TRAIT = 'poulpi-trait.png';
 const nomBanniere = (motif) => `poulpi-banniere-${motif}.png`;
 const FORME_BANNIERE = /^poulpi[-_]banniere[-_]([a-z]+)\.png$/i;
 
-/** Ce qu'un serveur peut choisir avec /config (« Images des encarts ») */
+/** Ce qu'un serveur peut choisir avec /poulpi (« Images des encarts ») */
 const MODES = ['tout', 'trait', 'aucune'];
 const mode = (reglages) => (MODES.includes(reglages?.images) ? reglages.images : MODES[0]);
 
 /**
- * Les bannières : sur chacune, le sujet est dessiné sur l'aplat de couleur.
+ * Les bannières : sur chacune, le sujet est dessiné au trait sur la couleur de l'encart.
  *   titre        le grand mot ;
  *   phrase       la ligne du dessous ;
- *   scene        le dessin du sujet : une clé de utils/scenes.js (« poulpi » : c'est Poulpi lui-même) ;
+ *   sujet        le dessin, au trait : une clé de utils/traits.js (« poulpi » : c'est Poulpi lui-même) ;
  *   icone        l'émoji du même sujet (utils/emojis.js), pour qui en a besoin ;
  *   sansServeur  le nom du serveur n'y figure pas ;
  *   titreServeur le grand mot EST le nom du serveur (l'en-tête d'un encart libre).
@@ -55,60 +57,55 @@ const mode = (reglages) => (MODES.includes(reglages?.images) ? reglages.images :
  */
 const MOTIFS = {
   // Les panneaux
-  panneau: { titre: 'L’ÉQUIPE T’ÉCOUTE', phrase: 'Ticket, signalement, partenariat, idée', icone: 'poulpi', scene: 'poulpi' },
-  tickets: { titre: 'TICKETS', phrase: 'Un salon privé avec l’équipe', icone: 'ticket', scene: 'boite' },
-  signalement: { titre: 'SIGNALEMENT', phrase: 'Entre toi et l’équipe', icone: 'alerte', scene: 'bouclier' },
-  partenariat: { titre: 'PARTENARIATS', phrase: 'Nos serveurs, main dans la main', icone: 'partenaire', scene: 'puzzle' },
-  reglement: { titre: 'RÈGLEMENT', phrase: 'À lire avant de se lancer', icone: 'reglement', scene: 'livre' },
-  presentations: { titre: 'PRÉSENTATIONS', phrase: 'Dis-nous qui tu es', icone: 'passeport', scene: 'badge' },
-  roles: { titre: 'RÔLES', phrase: 'Prends ceux qui te ressemblent', icone: 'roles', scene: 'etiquettes' },
+  panneau: { titre: 'L’ÉQUIPE T’ÉCOUTE', phrase: 'Ticket, signalement, partenariat, idée', icone: 'poulpi', sujet: 'poulpi' },
+  tickets: { titre: 'TICKETS', phrase: 'Un salon privé avec l’équipe', icone: 'ticket', sujet: 'ticket' },
+  signalement: { titre: 'SIGNALEMENT', phrase: 'Entre toi et l’équipe', icone: 'alerte', sujet: 'bouclier' },
+  partenariat: { titre: 'PARTENARIATS', phrase: 'Nos serveurs, ensemble', icone: 'partenaire', sujet: 'anneaux' },
+  reglement: { titre: 'RÈGLEMENT', phrase: 'À lire avant de se lancer', icone: 'reglement', sujet: 'livre' },
+  presentations: { titre: 'PRÉSENTATIONS', phrase: 'Dis-nous qui tu es', icone: 'passeport', sujet: 'badge' },
+  roles: { titre: 'RÔLES', phrase: 'Prends ceux qui te ressemblent', icone: 'roles', sujet: 'etiquettes' },
+  idees: { titre: 'BOÎTE À IDÉES', phrase: 'Propose une idée, tout le monde vote', icone: 'idee', sujet: 'ampoule' },
   // Ce que le bot publie
-  bienvenue: { titre: 'BIENVENUE', phrase: 'Installe-toi, tu es ici chez toi', icone: 'salut', scene: 'porte' },
-  giveaway: { titre: 'GIVEAWAY', phrase: 'Un cadeau à gagner', icone: 'cadeau', scene: 'cadeau' },
-  sondage: { titre: 'SONDAGE', phrase: 'Une réaction, une voix', icone: 'sondage', scene: 'colonnes' },
-  idee: { titre: 'IDÉE', phrase: 'Pour ou contre ? Vote dessous', icone: 'idee', scene: 'ampoule' },
-  rapport: { titre: 'SIGNALEMENT', phrase: 'À traiter par l’équipe', icone: 'alerte', scene: 'bouclier' },
-  ticket: { titre: 'TICKET', phrase: 'Un salon privé avec l’équipe', icone: 'ticket', scene: 'boite' },
-  partenaire: { titre: 'PARTENARIAT', phrase: 'Ton ticket avec l’équipe', icone: 'partenaire', scene: 'puzzle' },
-  merci: { titre: 'NOUVEAU PARTENAIRE', phrase: 'Passe lui rendre visite', icone: 'partenaire', scene: 'puzzle' },
-  entete: { titre: 'MESSAGE', phrase: '', icone: 'encart', titreServeur: true, scene: 'megaphone' },
-  // Les réponses publiques
-  aide: { titre: 'POULPI', phrase: 'La boîte à outils de ton serveur', icone: 'poulpi', sansServeur: true, scene: 'poulpi' },
-  savoir: { titre: 'LE SAVAIS-TU ?', phrase: 'La minute pieuvre', icone: 'poulpi', sansServeur: true, scene: 'poulpi' },
-  boule: { titre: 'BOULE MAGIQUE', phrase: 'Elle sait tout, ou presque', icone: 'boule', sansServeur: true, scene: 'cristal' },
-  piece: { titre: 'PILE OU FACE', phrase: 'La pièce décide', icone: 'piece', sansServeur: true, scene: 'jeton' },
-  studio: { titre: 'STUDIO GIF', phrase: 'Anime ton logo en boucle', icone: 'image', sansServeur: true, scene: 'clap' },
-  serveur: { titre: 'LE SERVEUR', phrase: 'Sa fiche, en un coup d’œil', icone: 'maison', scene: 'maison' },
-  faq: { titre: 'QUESTIONS FRÉQUENTES', phrase: 'La réponse est peut-être déjà là', icone: 'loupe', scene: 'bulles' },
-  profil: { titre: 'PROFIL', phrase: '', icone: 'membre', sansServeur: true, scene: 'badge' },
-  // Les bannières de /annonce
-  annonce: { titre: 'ANNONCE', phrase: 'Le mot de l’équipe', icone: 'encart', scene: 'megaphone' },
-  nouveaute: { titre: 'NOUVEAUTÉ', phrase: 'Du neuf sur le serveur', icone: 'idee', scene: 'ampoule' },
-  evenement: { titre: 'ÉVÉNEMENT', phrase: 'À ne pas manquer', icone: 'fete', scene: 'agenda' },
-  important: { titre: 'IMPORTANT', phrase: 'À lire par tout le monde', icone: 'alerte', scene: 'bouclier' },
-  maj: { titre: 'MISE À JOUR', phrase: 'Ce qui change', icone: 'boucle', scene: 'fusee' },
-  concours: { titre: 'CONCOURS', phrase: 'À vous de jouer', icone: 'manette', scene: 'coffre' },
+  bienvenue: { titre: 'BIENVENUE', phrase: 'Installe-toi, tu es ici chez toi', icone: 'salut', sujet: 'porte' },
+  giveaway: { titre: 'GIVEAWAY', phrase: 'Un cadeau à gagner', icone: 'cadeau', sujet: 'cadeau' },
+  sondage: { titre: 'SONDAGE', phrase: 'Une réaction, une voix', icone: 'sondage', sujet: 'colonnes' },
+  idee: { titre: 'IDÉE', phrase: 'Pour ou contre ? Vote dessous', icone: 'idee', sujet: 'ampoule' },
+  rapport: { titre: 'SIGNALEMENT', phrase: 'À traiter par l’équipe', icone: 'alerte', sujet: 'bouclier' },
+  ticket: { titre: 'TICKET', phrase: 'Un salon privé avec l’équipe', icone: 'ticket', sujet: 'ticket' },
+  partenaire: { titre: 'PARTENARIAT', phrase: 'Ton ticket avec l’équipe', icone: 'partenaire', sujet: 'anneaux' },
+  merci: { titre: 'NOUVEAU PARTENAIRE', phrase: 'Passe lui rendre visite', icone: 'partenaire', sujet: 'anneaux' },
+  entete: { titre: 'MESSAGE', phrase: '', icone: 'encart', titreServeur: true, sujet: 'megaphone' },
+  faq: { titre: 'QUESTIONS FRÉQUENTES', phrase: 'La réponse est peut-être déjà là', icone: 'loupe', sujet: 'bulles' },
+  // Les bannières des annonces
+  annonce: { titre: 'ANNONCE', phrase: 'Le mot de l’équipe', icone: 'encart', sujet: 'megaphone' },
+  nouveaute: { titre: 'NOUVEAUTÉ', phrase: 'Du neuf sur le serveur', icone: 'idee', sujet: 'ampoule' },
+  evenement: { titre: 'ÉVÉNEMENT', phrase: 'À ne pas manquer', icone: 'fete', sujet: 'agenda' },
+  important: { titre: 'IMPORTANT', phrase: 'À lire par tout le monde', icone: 'alerte', sujet: 'bouclier' },
+  maj: { titre: 'MISE À JOUR', phrase: 'Ce qui change', icone: 'boucle', sujet: 'fusee' },
+  concours: { titre: 'CONCOURS', phrase: 'À vous de jouer', icone: 'manette', sujet: 'trophee' },
   // Le serveur de support : ses salons
-  notifications: { titre: 'NOTIFICATIONS', phrase: 'Choisis ce que tu veux suivre', icone: 'cloche', scene: 'cloche' },
-  commandes: { titre: 'COMMANDES', phrase: 'Essaie-les ici', icone: 'robot', scene: 'terminal' },
-  vitrine: { titre: 'VOS SERVEURS', phrase: 'Montre ce que tu as fait', icone: 'image', scene: 'cadres' },
+  notifications: { titre: 'NOTIFICATIONS', phrase: 'Choisis ce que tu veux suivre', icone: 'cloche', sujet: 'cloche' },
+  commandes: { titre: 'À TOI DE JOUER', phrase: 'Essaie Poulpi ici', icone: 'robot', sujet: 'terminal' },
+  vitrine: { titre: 'VOS SERVEURS', phrase: 'Montre ce que tu as fait', icone: 'image', sujet: 'cadres' },
+  statut: { titre: 'STATUT', phrase: 'Poulpi est-il en ligne ?', icone: 'ok', sujet: 'statut' },
+  liens: { titre: 'LIENS UTILES', phrase: 'Les adresses officielles de Poulpi', icone: 'lien', sujet: 'lien' },
+  aiderapide: { titre: 'AIDE RAPIDE', phrase: 'Une petite question, sans ticket', icone: 'question', sujet: 'eclair' },
+  tutoriels: { titre: 'TUTORIELS', phrase: 'Chaque panneau, pas à pas', icone: 'reglement', sujet: 'liste' },
+  bugs: { titre: 'BUGS CONNUS', phrase: 'Repérés, et bientôt corrigés', icone: 'insecte', sujet: 'insecte' },
+  beta: { titre: 'BÊTA', phrase: 'Les nouveautés avant tout le monde', icone: 'eprouvette', sujet: 'eprouvette' },
+  equipe: { titre: 'L’ÉQUIPE', phrase: 'Les consignes et les nouvelles', icone: 'encart', sujet: 'megaphone' },
+  formation: { titre: 'FORMATION', phrase: 'Bien débuter au support', icone: 'membre', sujet: 'pousse' },
 };
 
 /* ─────────── Le moteur de dessin ─────────── */
 
 let atelier; // pas encore demandé ; « null » : il manque sur l'hébergeur
 
-/** Le moteur de dessin et les dessins, chargés à la première image. S'ils manquent, le bot marche sans image. */
+/** Le moteur de dessin et les sujets au trait, chargés à la première image. S'ils manquent, le bot marche sans image. */
 function moteur() {
   if (atelier !== undefined) return atelier;
   try {
-    atelier = {
-      Dessin: require('./dessin'),
-      Atelier: require('./emojis-atelier'),
-      DESSINS: { ...require('./emojis-dessins').DESSINS, ...require('./emojis-dessins-suite').DESSINS, ...require('./emojis-dessins-plus').DESSINS },
-      Mascotte: require('./mascotte'),
-      SCENES: require('./scenes').SCENES,
-    };
+    atelier = { Dessin: require('./dessin'), Traits: require('./traits') };
   } catch (e) {
     console.error('[habillage] moteur de dessin indisponible, les encarts partent sans image :', e.message);
     atelier = null;
@@ -173,60 +170,6 @@ function ecrireEspace(ctx, texte, x, base, pas) {
 }
 const largeurEspacee = (ctx, texte, pas) => [...texte].reduce((somme, lettre) => somme + ctx.measureText(lettre).width + pas, 0);
 
-/**
- * Le ticket numéroté que Poulpi tient dans un ticket ouvert : le papier crème, sa souche
- * corail, la ligne de perforation et ses deux encoches, et le numéro écrit en grand.
- * Dessiné à part, puis posé penché sur la bannière.
- */
-function billet(m, numero) {
-  const { createCanvas, police, rectArrondi } = m.Dessin;
-  const { C, TAU } = m.Atelier;
-  const L = 268;
-  const H = 136;
-  const B = 8; // le contour d'encre
-  const toile = createCanvas(L, H);
-  const ctx = toile.getContext('2d');
-  const PLI = 190; // la ligne de perforation
-  // Le contour, puis le papier et sa souche
-  rectArrondi(ctx, 0, 0, L, H, 22);
-  ctx.fillStyle = C.ENCRE;
-  ctx.fill();
-  ctx.save();
-  rectArrondi(ctx, B, B, L - B * 2, H - B * 2, 15);
-  ctx.clip();
-  ctx.fillStyle = C.CREME;
-  ctx.fillRect(0, 0, L, H);
-  ctx.fillStyle = C.CORAIL;
-  ctx.fillRect(PLI, 0, L - PLI, H);
-  ctx.fillStyle = C.CREME_OMBRE;
-  ctx.fillRect(B, H - B - 14, PLI - B, 14);
-  ctx.fillStyle = C.CORAIL_OMBRE;
-  ctx.fillRect(PLI, H - B - 14, L - PLI, 14);
-  ctx.restore();
-  // La perforation : des points d'encre, et une encoche à chaque bout
-  ctx.fillStyle = C.ENCRE;
-  for (let y = 32; y <= H - 30; y += 15) { ctx.beginPath(); ctx.arc(PLI, y, 3.4, 0, TAU); ctx.fill(); }
-  for (const y of [0, H]) { ctx.beginPath(); ctx.arc(PLI, y, 17, 0, TAU); ctx.fill(); }
-  ctx.globalCompositeOperation = 'destination-out';
-  for (const y of [0, H]) { ctx.beginPath(); ctx.arc(PLI, y, 10, 0, TAU); ctx.fill(); }
-  ctx.globalCompositeOperation = 'source-over';
-  // Le numéro
-  ctx.fillStyle = C.ENCRE;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'alphabetic';
-  ctx.font = police(700, 19);
-  ctx.fillText('TICKET N°', (B + PLI) / 2, 46);
-  const texte = String(numero).padStart(4, '0').slice(-6);
-  let taille = 62;
-  ctx.font = police(800, taille);
-  while (taille > 34 && ctx.measureText(texte).width > PLI - B - 30) { taille -= 4; ctx.font = police(800, taille); }
-  ctx.fillText(texte, (B + PLI) / 2, 104);
-  // Sur la souche : trois traits, comme un code
-  ctx.fillStyle = C.CREME;
-  for (const [y, l] of [[38, 34], [60, 22], [82, 34]]) { rectArrondi(ctx, PLI + 22, y, l, 9, 4.5); ctx.fill(); }
-  return toile;
-}
-
 /** Une couleur « #rrggbb » mêlée à une autre : part = 0 la laisse, 1 la remplace */
 function meler(hex, vers, part) {
   const lire = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -240,167 +183,87 @@ function clarte(hex) {
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
 }
 
+/** La luminance d'une couleur « #rrggbb », au sens des écrans (0 : noir, 1 : blanc) */
+function luminance(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** L'encre d'une bannière sur une couleur claire (sur les autres, elle est blanche) */
+const ENCRE_SOMBRE = '#1c1a21';
+/** Au-delà de cette luminance, le blanc ne se lit plus : l'encre passe au sombre */
+const CLAIRE = 0.42;
+
 /**
- * Dessine une bannière. À gauche, sur la nuit : le nom du serveur, le grand titre, la phrase.
- * À droite, un grand aplat à la couleur de l'encart, coupé en biais : le dessin du sujet
- * (utils/scenes.js) y est posé sur un sol, entre quelques formes simples. Aucun thème : la
- * bannière va à n'importe quel serveur. Poulpi ne se montre que sur ses propres bannières
- * (l'aide, le panneau, le savais-tu). Des aplats seulement : ni dégradé, ni ombre floue.
+ * Dessine une bannière, dans le style du logo de Poulpi : la couleur de l'encart en aplat,
+ * deux grands ronds un ton à côté, et le sujet dessiné au trait (utils/traits.js) ; à gauche,
+ * le nom du serveur, le grand titre et la phrase. Blanc sur la couleur, encre sombre sur une
+ * couleur claire. Aucun thème : la bannière va à n'importe quel serveur. Des aplats seulement :
+ * ni dégradé, ni ombre.
  */
 function dessinerBanniere(m, motif, hex, serveur, { titre: titreVoulu = '', phrase: phraseVoulue, numero = 0 } = {}) {
   const { createCanvas, police, rectArrondi } = m.Dessin;
-  const { dessinerIcone, TAU } = m.Atelier;
-  const p = config.palette;
-  const { icone, sansServeur, titreServeur } = MOTIFS[motif];
-  const accent = lisible(hex);
+  const { sansServeur, titreServeur, sujet } = MOTIFS[motif];
   const nomDuServeur = nomAffichable(serveur);
   const titre = String(titreVoulu || (titreServeur && nomDuServeur) || MOTIFS[motif].titre).toUpperCase();
   const phrase = phraseVoulue ?? MOTIFS[motif].phrase;
   // Le nom du serveur, en petit au-dessus du titre : sauf quand il EST le titre
   const nom = sansServeur || (titreServeur && nomDuServeur && !titreVoulu) ? '' : nomDuServeur;
+  const claire = luminance(hex) > CLAIRE;
+  const encre = claire ? ENCRE_SOMBRE : '#ffffff';
+  const douce = claire ? 'rgba(28, 26, 33, 0.64)' : 'rgba(255, 255, 255, 0.74)';
 
   const toile = createCanvas(LARGEUR, HAUTEUR);
   const ctx = toile.getContext('2d');
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
   // Les coins arrondis : hors de la carte, l'image est transparente
-  rectArrondi(ctx, 0, 0, LARGEUR, HAUTEUR, 30);
+  rectArrondi(ctx, 0, 0, LARGEUR, HAUTEUR, 26);
   ctx.clip();
-  ctx.fillStyle = p.nuit;
+  ctx.fillStyle = hex;
   ctx.fillRect(0, 0, LARGEUR, HAUTEUR);
 
-  // À droite, l'aplat de couleur, coupé en biais, et son liseré crème
-  const HAUT = 790; // où le biais touche le haut de l'image
-  const BAS = 706; // et le bas
-  ctx.fillStyle = hex;
-  ctx.beginPath();
-  ctx.moveTo(HAUT, 0);
-  ctx.lineTo(LARGEUR, 0);
-  ctx.lineTo(LARGEUR, HAUTEUR);
-  ctx.lineTo(BAS, HAUTEUR);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = p.creme;
-  ctx.beginPath();
-  ctx.moveTo(HAUT - 12, 0);
-  ctx.lineTo(HAUT, 0);
-  ctx.lineTo(BAS, HAUTEUR);
-  ctx.lineTo(BAS - 12, HAUTEUR);
-  ctx.closePath();
-  ctx.fill();
-  // Le décor, dans la couleur : tout ce qui suit reste dans l'aplat
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(HAUT, 0);
-  ctx.lineTo(LARGEUR, 0);
-  ctx.lineTo(LARGEUR, HAUTEUR);
-  ctx.lineTo(BAS, HAUTEUR);
-  ctx.closePath();
-  ctx.clip();
-  // Des formes simples, un ton à côté (plus sombres sur une couleur claire, plus claires sinon) :
-  // des anneaux, des croix, des pastilles. Rien qui raconte un thème : la bannière va à tout serveur.
-  const ton = clarte(hex) < 0.3 ? meler(hex, '#ffffff', 0.2) : meler(hex, '#000000', 0.16);
-  ctx.strokeStyle = ton;
-  ctx.fillStyle = ton;
-  ctx.lineWidth = 6;
-  for (const [bx, by, r] of [[1150, 44, 20], [836, 52, 11], [1128, 196, 9]]) {
+  // À droite, le sujet au trait, devant deux grands ronds à peine plus clairs (plus sombres sur une couleur claire)
+  const CX = 1010;
+  const CY = 128;
+  const vers = claire ? '#000000' : '#ffffff';
+  for (const [rayon, part] of [[250, claire ? 0.04 : 0.035], [168, 0.07]]) {
+    ctx.fillStyle = meler(hex, vers, part);
     ctx.beginPath();
-    ctx.arc(bx, by, r, 0, TAU);
-    ctx.stroke();
-  }
-  for (const [bx, by, d] of [[1172, 118, 10], [820, 150, 8], [866, 96, 6]]) {
-    ctx.beginPath();
-    ctx.moveTo(bx - d, by);
-    ctx.lineTo(bx + d, by);
-    ctx.moveTo(bx, by - d);
-    ctx.lineTo(bx, by + d);
-    ctx.stroke();
-  }
-  for (const [bx, by, r] of [[1104, 32, 5], [802, 100, 5], [1180, 168, 6], [846, 196, 4]]) {
-    ctx.beginPath();
-    ctx.arc(bx, by, r, 0, TAU);
+    ctx.arc(CX, CY, rayon, 0, Math.PI * 2);
     ctx.fill();
   }
-  // Le sol : une bande plus sombre, la couleur de l'encart tirée vers la nuit
-  const SOL = 232;
-  ctx.fillStyle = meler(hex, p.nuit, 0.7);
-  ctx.fillRect(BAS - 20, SOL, LARGEUR - BAS + 20, HAUTEUR - SOL);
-  const CX = 992;
-  // L'ombre du sujet, sur le sol
-  ctx.fillStyle = meler(hex, p.nuit, 0.86);
-  ctx.beginPath();
-  ctx.ellipse(CX, SOL + 9, 112, 9, 0, 0, TAU);
-  ctx.fill();
+  m.Traits.dessiner(ctx, sujet, { x: CX, y: CY, taille: 190, encre, numero, police });
 
-  // Le sujet, posé sur le sol : un dessin de utils/scenes.js
-  const scene = MOTIFS[motif].scene;
-  if (numero) {
-    // Un ticket ouvert : le ticket numéroté, planté de travers dans le sable
-    const ticket = billet(m, numero);
-    ctx.save();
-    ctx.translate(CX, 128);
-    ctx.rotate(-0.12);
-    ctx.scale(0.94, 0.94);
-    ctx.drawImage(ticket, -ticket.width / 2, -ticket.height / 2);
-    ctx.restore();
-  } else if (scene === 'poulpi' || !m.SCENES[scene]) {
-    // Poulpi lui-même : seulement sur ses propres bannières. Un disque sombre est derrière
-    // lui : sans lui, il se perdrait dans une couleur proche de la sienne.
-    ctx.fillStyle = meler(hex, p.nuit, 0.84);
-    ctx.beginPath();
-    ctx.arc(CX, 122, 108, 0, TAU);
-    ctx.fill();
-    const k = 232 / m.Mascotte.LARGEUR;
-    ctx.save();
-    ctx.translate(CX, SOL - (m.Mascotte.HAUTEUR * k) / 2);
-    ctx.scale(k, k);
-    ctx.translate(-m.Mascotte.CENTRE.x, -m.Mascotte.CENTRE.y);
-    m.Mascotte.dessiner(ctx, { bulles: false });
-    ctx.restore();
-  } else {
-    const COTE = 236;
-    ctx.drawImage(dessinerIcone(m.SCENES[scene], COTE), CX - COTE / 2, SOL - COTE * 0.945);
-  }
-  ctx.restore();
-
-  // À gauche : le nom du serveur, le grand titre, puis la pastille de couleur et la phrase
+  // À gauche : le nom du serveur, le grand titre, la phrase. Le bloc reste au milieu de la hauteur.
   const X = 60;
-  const PLACE = 626;
+  const PLACE = 700;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
+  let base = nom ? 82 : 128;
+  if (!phrase) base += 23;
+  if (nom) {
+    ctx.font = police(700, 22);
+    ctx.fillStyle = douce;
+    let court = nom;
+    while (court.length > 3 && largeurEspacee(ctx, court, 3.5) > PLACE) court = `${court.slice(0, -2).trimEnd()}…`;
+    ecrireEspace(ctx, court, X + 2, base, 3.5);
+    base += 74;
+  }
   // Le titre rapetisse jusqu'à tenir ; s'il ne tient toujours pas, il est coupé
-  let taille = 92;
+  let taille = 70;
   ctx.font = police(800, taille);
-  while (taille > 46 && ctx.measureText(titre).width > PLACE) {
-    taille -= 4;
+  while (taille > 40 && ctx.measureText(titre).width > PLACE) {
+    taille -= 2;
     ctx.font = police(800, taille);
   }
-  const ecrit = tronquer(ctx, titre, PLACE);
-  // Un titre plus petit est moins haut : le nom du serveur descend et le titre remonte
-  // d'autant, pour que le bloc reste serré et au milieu de la bannière
-  const serre = ((92 - taille) * 0.7) / 2;
-  if (nom) {
-    // Le nom du serveur, en petites capitales espacées
-    ctx.font = police(700, 26);
-    ctx.fillStyle = accent;
-    let court = nom;
-    while (court.length > 3 && largeurEspacee(ctx, court, 3) > PLACE) court = `${court.slice(0, -2).trimEnd()}…`;
-    ecrireEspace(ctx, court, X + 2, 60 + serre, 3);
-  }
-  ctx.font = police(800, taille);
-  ctx.fillStyle = p.creme;
-  // Sous le nom du serveur, le titre garde la place de ses accents (RÈGLEMENT, RÔLES)
-  const base = (nom ? 160 : 146) - serre;
-  ctx.fillText(ecrit, X, base);
-
-  const ligne = base + 54;
-  rectArrondi(ctx, X + 2, ligne - 18, 58, 10, 5);
-  ctx.fillStyle = accent;
-  ctx.fill();
+  ctx.fillStyle = encre;
+  ctx.fillText(tronquer(ctx, titre, PLACE), X, base);
   if (phrase) {
-    ctx.font = police(500, 32);
-    ctx.fillStyle = p.cremeDoux;
-    ctx.fillText(tronquer(ctx, phrase, PLACE - 82), X + 76, ligne);
+    ctx.font = police(500, 27);
+    ctx.fillStyle = douce;
+    ctx.fillText(tronquer(ctx, phrase, PLACE), X + 2, base + 46);
   }
   return toile.toBuffer('image/png');
 }
@@ -408,7 +271,7 @@ function dessinerBanniere(m, motif, hex, serveur, { titre: titreVoulu = '', phra
 /** Dessine le trait : une ligne aux bouts ronds, qui finit en deux bulles */
 function dessinerTrait(m, hex) {
   const { createCanvas, rectArrondi } = m.Dessin;
-  const { TAU } = m.Atelier;
+  const TAU = Math.PI * 2;
   const toile = createCanvas(LARGEUR, HAUTEUR_TRAIT);
   const ctx = toile.getContext('2d');
   const milieu = HAUTEUR_TRAIT / 2;
@@ -433,7 +296,7 @@ function dessinerTrait(m, hex) {
  * @param {string} [o.serveur] - le nom du serveur
  * @param {string} [o.titre]   - un autre grand mot que celui du motif
  * @param {string} [o.phrase]  - une autre ligne que celle du motif
- * @param {number} [o.numero]  - le numéro d'un ticket : Poulpi tient le ticket qui le porte
+ * @param {number} [o.numero]  - le numéro d'un ticket : le ticket est dessiné, son numéro écrit dedans
  */
 function banniere(motif, { couleur, serveur = '', titre = '', phrase, numero = 0 } = {}) {
   const m = moteur();
@@ -519,7 +382,7 @@ function vetir(charge, { motif = null, avecTrait = true, serveur = '', titre = '
 }
 
 /**
- * Habille un message avant de l'envoyer, selon ce que le serveur a choisi (/config (« Images des encarts »)).
+ * Habille un message avant de l'envoyer, selon ce que le serveur a choisi (/poulpi, « Images des encarts »).
  * @param {object} charge - le message : { embeds: [un encart], components… }
  * @param {object} [o]
  * @param {object} [o.reglages] - ceux du serveur

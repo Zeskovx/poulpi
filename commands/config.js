@@ -1,9 +1,10 @@
 // ─────────────────────────────────────────────────────────────
-//  config.js — /config : chaque serveur règle Poulpi à son goût
+//  config.js — les réglages : chaque serveur règle Poulpi à son goût
 //
-//  Réservé aux administrateurs. UNE seule commande, sans option : /config.
-//  Elle envoie un encart qui réunit tous les réglages, et un menu
-//  déroulant. On y choisit un réglage : sa FICHE s'ouvre à la place (ce
+//  Depuis le 19/10/2026, plus de commande /config : les réglages sont le
+//  menu « Régler… » du tableau de bord de /poulpi (commands/poulpi.js),
+//  réservé aux administrateurs. L'encart réunit tous les réglages, avec un
+//  menu déroulant. On y choisit un réglage : sa FICHE s'ouvre à la place (ce
 //  qui est réglé, ce qui ne l'est pas), et tout s'y change sur place :
 //    · un menu pour un salon, un rôle, une catégorie ou un choix ;
 //    · un bouton, qui ouvre un formulaire, pour une couleur, un lien ou un
@@ -13,8 +14,8 @@
 //
 //  Ce que le menu propose : la couleur, le pied et les images des encarts,
 //  la bienvenue, les suggestions, les tickets, les logs, le signalement,
-//  les partenariats, le règlement, et « Commandes » : la liste des
-//  commandes, où l'on coche celles à désactiver sur ce serveur. Sous
+//  les partenariats et le règlement. (« Commandes », pour désactiver une
+//  commande, n'existe plus : il ne reste que /poulpi.) Sous
 //  l'encart, un bouton remet tout par défaut (il redemande avant).
 //
 //  Seuls ces réglages sont gardés (utils/reglages.js), par identifiant de
@@ -26,7 +27,6 @@
 // ─────────────────────────────────────────────────────────────
 
 const {
-  SlashCommandBuilder,
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
@@ -50,7 +50,6 @@ const { E } = require('../utils/emojis');
 const { encart, reserve } = require('../utils/encarts');
 const { brut } = require('../utils/texte');
 const { SALONS_TEXTE } = require('../utils/salons');
-const { commandesSlash } = require('../utils/chargement');
 const { refusDuRole } = require('./roles');
 const { PRIVE, patienterEnPrive, accuserLeClic, remplacer, refuser, horsServeur, expliquer } = require('../utils/reponses');
 const Signalement = require('./signalement');
@@ -227,8 +226,8 @@ const SECTIONS = {
       `**Message** ➜ ${r.bienvenue.message ? `le tien (${compte(r.bienvenue.message)})` : 'celui de Poulpi'}`,
       `**Image** ➜ ${r.bienvenue.image ? court(r.bienvenue.image) : 'aucune'}`,
       `**Couleur** ➜ ${r.bienvenue.couleur === null ? 'celle des encarts du serveur' : hexa(r.bienvenue.couleur)}`,
-      `Dans le message : ${Bienvenue.VARIABLES.map((v) => `\`${v}\``).join(' ')}. Pour voir le résultat : \`/bienvenue\`.`,
-      ...(Bienvenue.possible(guild.client) ? [] : [`${E('non')} Pour l'instant, je ne suis pas prévenu des arrivées : aucun message de bienvenue ne peut partir (un réglage du bot lui-même, voir \`/bienvenue\`).`]),
+      `Dans le message : ${Bienvenue.VARIABLES.map((v) => `\`${v}\``).join(' ')}. Pour voir le résultat : \`/poulpi\` (« Poser ici… » > Aperçu de la bienvenue).`,
+      ...(Bienvenue.possible(guild.client) ? [] : [`${E('non')} Pour l'instant, je ne suis pas prévenu des arrivées : aucun message de bienvenue ne peut partir (un réglage du bot lui-même, voir \`/poulpi\` (« Poser ici… » > Aperçu de la bienvenue)).`]),
     ],
   },
   suggestions: {
@@ -239,7 +238,7 @@ const SECTIONS = {
     coupe: { chemin: 'suggestions.salon', libelle: 'Retirer le salon' },
     lignes: (r, guild) => [
       `**Salon** ➜ ${salonMontre(guild, r.suggestions.salon, 'aucun : chaque idée est publiée dans le salon où la commande est tapée')}`,
-      'Les membres proposent leurs idées avec `/suggestion`.',
+      'Les membres proposent leurs idées avec le bouton « Une idée » de la boîte à idées (`/poulpi` > « Poser ici… » > Boîte à idées).',
     ],
   },
   tickets: {
@@ -266,11 +265,11 @@ const SECTIONS = {
       `**Catégorie** ➜ ${categorieMontree(guild, r.tickets.categorie, 'celle du salon où se trouve le panneau')}`,
       `**Transcription** ➜ ${Transcription.voulue(r) ? 'oui : à la fermeture, le texte du ticket est joint au salon des logs' : 'non : un ticket fermé ne laisse rien'}`,
       ...(Transcription.voulue(r) ? [
-        Journal.salonDesLogs(guild, r) ? '' : `${E('alerte')} Il me faut un salon des logs où la joindre : choisis-le avec \`/config\` (réglage « Logs de modération »). Sans lui, aucune transcription ne part.`,
+        Journal.salonDesLogs(guild, r) ? '' : `${E('alerte')} Il me faut un salon des logs où la joindre : choisis-le avec \`/poulpi\` (réglage « Logs de modération »). Sans lui, aucune transcription ne part.`,
         Transcription.possible(guild?.client) === false ? `${E('alerte')} Discord ne me donne pas encore le contenu des messages : pour l'instant, la transcription ne peut pas être faite.` : '',
-        'Chaque ticket prévient le membre dès son ouverture. Si ton panneau dit encore « rien n\'en est gardé », repose-le avec `/ticket-panel`.',
+        'Chaque ticket prévient le membre dès son ouverture. Si ton panneau dit encore « rien n\'en est gardé », repose-le avec `/poulpi` (« Poser ici… » > Tickets).',
       ].filter(Boolean) : []),
-      'Le panneau se pose avec `/ticket-panel`.',
+      'Le panneau se pose avec `/poulpi` (« Poser ici… » > Tickets).',
     ],
   },
   logs: {
@@ -281,7 +280,7 @@ const SECTIONS = {
     coupe: { chemin: 'logs.salon', libelle: 'Arrêter les logs' },
     lignes: (r, guild) => [
       `**Salon** ➜ ${salonMontre(guild, r.logs.salon, 'aucun : rien n\'est noté')}`,
-      'J\'y note les `/clear`, `/timeout`, `/kick` et `/ban`, les tickets fermés et les comptes pris par le salon piège.',
+      'J\'y note les tickets fermés et les comptes pris par le salon piège.',
     ],
   },
   signalement: {
@@ -301,7 +300,7 @@ const SECTIONS = {
       `**Texte du panneau** ➜ ${r.signalement.texte ? `le tien (${compte(r.signalement.texte)})` : 'celui de Poulpi'}`,
       `**Couleur du panneau** ➜ ${r.signalement.couleur === null ? 'celle des encarts du serveur' : hexa(r.signalement.couleur)}`,
       `**Texte du bouton** ➜ ${brut(court(r.signalement.bouton || Signalement.DEFAUTS.bouton))}`,
-      r.signalement.salon ? 'Le panneau se pose avec `/panel-signalement`. Un panneau déjà posé garde son texte : repose-le après un changement.' : 'Choisis le salon de ton équipe pour mettre le signalement en route.',
+      r.signalement.salon ? 'Le panneau se pose avec `/poulpi` (« Poser ici… » > Signalement). Un panneau déjà posé garde son texte : repose-le après un changement.' : 'Choisis le salon de ton équipe pour mettre le signalement en route.',
     ],
   },
   partenariat: {
@@ -327,7 +326,7 @@ const SECTIONS = {
         `**Catégorie des tickets** ➜ ${categorieMontree(guild, p.categorie, 'celle du salon où se trouve le panneau')}`,
         `**Titre du panneau** ➜ ${brut(court(p.titre || Partenariat.TITRE))}`,
         `**Couleur du panneau** ➜ ${p.couleur === null ? 'celle des encarts du serveur' : hexa(p.couleur)}`,
-        manque.length ? `${E('non')} Il manque ${manque.join(' et ')} : écris-les avec les boutons ci-dessous.` : `${E('ok')} Tout est prêt : le panneau se pose avec \`/panel-partenariat\`.`,
+        manque.length ? `${E('non')} Il manque ${manque.join(' et ')} : écris-les avec les boutons ci-dessous.` : `${E('ok')} Tout est prêt : le panneau se pose avec \`/poulpi\` > « Poser ici… » > Partenariats.`,
       ];
     },
   },
@@ -341,7 +340,7 @@ const SECTIONS = {
       `**Titre** ➜ ${brut(court(r.reglement.titre || Reglement.TITRE))}`,
       `**Texte** ➜ ${r.reglement.texte ? `écrit (${compte(r.reglement.texte)})` : 'pas encore écrit'}`,
       `**Rôle donné à l'acceptation** ➜ ${roleMontre(guild, r.reglement.role, 'aucun : le règlement est posté sans bouton')}`,
-      r.reglement.texte ? 'Il se poste avec `/panel-reglement`. Un règlement déjà posté garde son texte : reposte-le après un changement.' : 'Écris le règlement avec le bouton ci-dessous.',
+      r.reglement.texte ? 'Il se poste avec `/poulpi` (« Poser ici… » > Règlement). Un règlement déjà posté garde son texte : reposte-le après un changement.' : 'Écris le règlement avec le bouton ci-dessous.',
     ],
   },
 };
@@ -401,17 +400,6 @@ const FORMULAIRES = {
     ],
   },
 };
-
-/** Les commandes qu'un serveur peut désactiver : toutes, sauf /config elle-même */
-const desactivables = () => commandesSlash().map((commande) => commande.data.name).filter((nom) => nom !== 'config');
-
-/* ═══════════ La déclaration ═══════════
-   Une seule commande, sans sous-commande ni option : tout se choisit dans son encart. */
-const data = new SlashCommandBuilder()
-  .setName('config')
-  .setDescription('⚙️・Tous les réglages de Poulpi pour ton serveur, dans un seul encart et son menu')
-  .setDMPermission(false)
-  .setDefaultMemberPermissions(ADMIN);
 
 /* ═══════════ La fiche d'un réglage ═══════════ */
 
@@ -497,101 +485,50 @@ async function enregistrer(interaction, changements) {
   return nouveaux;
 }
 
-/* ═══════════ Les commandes du serveur : la fiche « Commandes » ═══════════
-   Un serveur peut désactiver une commande chez lui : le bot refuse alors poliment à qui la tape.
-   Un menu ne montre que 25 choix : les commandes sont rangées par ordre alphabétique sur
-   plusieurs menus, et l'on coche dans chacun celles à désactiver. */
-
-const PAR_MENU = 25;
-const CLE_COMMANDES = 'commandes'; // la valeur du menu de l'encart, à côté des clés de SECTIONS
-
-/** Les commandes désactivables, par ordre alphabétique, en paquets d'un menu */
-function pagesDeCommandes() {
-  const noms = desactivables().sort((a, b) => a.localeCompare(b, 'fr'));
-  const pages = [];
-  for (let n = 0; n < noms.length; n += PAR_MENU) pages.push(noms.slice(n, n + PAR_MENU));
-  return pages;
-}
-
-/** Ce que fait une commande, sans son émoji de tête */
-function resumeDe(nom) {
-  const commande = commandesSlash().find((c) => c.data.name === nom);
-  return court(String(commande?.data.description || '').split('・').pop(), 100);
-}
-
-/** La fiche « Commandes » : celles qui sont désactivées, et les menus où les cocher */
-function ficheCommandes(reglages, { note = '' } = {}) {
-  const coupees = new Set(reglages.commandesCoupees);
-  const pages = pagesDeCommandes();
-  const embed = encart(reglages)
-    .setTitle(`${E('cadenas')} Réglages : Commandes`)
-    .setDescription([
-      `> **Désactivées ici** ➜ ${coupees.size ? [...coupees].sort().map((nom) => `\`/${nom}\``).join(' ') : 'aucune : toutes mes commandes marchent sur ce serveur'}`,
-      '> Coche dans les menus les commandes à **désactiver**. Décoche-les pour les réactiver.',
-      '> Une commande désactivée reste visible dans la liste de Discord : je refuse poliment à qui la tape.',
-      `> Pour la cacher aussi : Paramètres du serveur > Intégrations > ${config.nom}.`,
-    ].join('\n').slice(0, 4000));
-  const boutons = [];
-  if (coupees.size) boutons.push(new ButtonBuilder().setCustomId('cfg:cmdraz').setLabel('Tout réactiver').setStyle(ButtonStyle.Secondary));
-  boutons.push(new ButtonBuilder().setCustomId('cfg:tout').setLabel('Tous les réglages').setEmoji(E('reglage')).setStyle(ButtonStyle.Secondary));
-  const menus = pages.map((noms, page) => new ActionRowBuilder().addComponents(
-    new StringSelectMenuBuilder()
-      .setCustomId(`cfg:cmd:${page}`)
-      .setPlaceholder(pages.length > 1 ? `Commandes à désactiver : de /${noms[0]} à /${noms.at(-1)}`.slice(0, 150) : 'Commandes à désactiver')
-      .setMinValues(0)
-      .setMaxValues(noms.length)
-      .addOptions(noms.map((nom) => ({ label: `/${nom}`, value: nom, description: resumeDe(nom) || undefined, default: coupees.has(nom) }))),
-  ));
-  const entete = [note, alerteBase()].filter(Boolean).join('\n');
-  return { content: entete || `${E('reglage')} Voici les commandes de ce serveur.`, embeds: [embed], components: [new ActionRowBuilder().addComponents(boutons), ...menus], allowedMentions: { parse: [] } };
-}
-
-/* Un menu de la fiche « Commandes » : « cfg:cmd:<page> ». Ce qui est coché est désactivé ; le reste du menu est réactivé. */
-async function commandesChoisies(interaction, page) {
-  const noms = pagesDeCommandes()[Number(page)];
-  if (!noms) return refuser(interaction, "Ce menu n'est plus pris en charge.");
-  const cochees = (interaction.values || []).filter((nom) => noms.includes(nom));
-  const coupees = new Set(interaction.reglages.commandesCoupees);
-  for (const nom of noms) coupees.delete(nom);
-  for (const nom of cochees) coupees.add(nom);
-  await accuser(interaction);
-  await enregistrer(interaction, { commandesCoupees: [...coupees].sort() });
-  return remplacer(interaction, ficheCommandes(interaction.reglages, { note: `${E('ok')} C'est noté.` }));
-}
-
 /* ═══════════ L'encart de tous les réglages ═══════════ */
 function vueDEnsemble(reglages, guild) {
-  const embed = encart(reglages).setTitle(`${E('reglage')} Les réglages de ${court(guild.name, 60)}`);
+  const embed = encart(reglages).setTitle(`${E('poulpi')} Poulpi sur ${court(guild.name, 60)}`);
   const alerte = alerteBase();
-  embed.setDescription([alerte, 'Choisis un réglage dans le menu juste en dessous : sa fiche s\'ouvre ici, et tout s\'y change sur place.'].filter(Boolean).join('\n'));
+  embed.setDescription([
+    alerte,
+    `${E('punaise')} **Poser** : choisis un panneau dans le premier menu, il est posé dans ce salon.`,
+    `${E('reglage')} **Régler** : choisis un réglage dans le second menu, sa fiche s'ouvre ici et tout s'y change sur place.`,
+  ].filter(Boolean).join('\n'));
   for (const section of Object.values(SECTIONS)) {
     embed.addFields({ name: `${E(section.icone)} ${section.titre}`, value: section.lignes(reglages, guild).filter((ligne) => ligne.startsWith('**')).map((ligne) => `> ${ligne}`).join('\n').slice(0, 1024) });
   }
-  const coupees = reglages.commandesCoupees;
-  embed.addFields({ name: `${E('cadenas')} Commandes désactivées`, value: coupees.length ? `> ${coupees.map((nom) => `\`/${nom}\``).join(' ')}`.slice(0, 1024) : '> aucune' });
-  // Les rappels se posent dans leur salon, avec /rappel : ils sont seulement comptés ici
+  // Les rappels se posent dans leur salon (« Poser ici… » > Rappel) : ils sont seulement comptés ici
   const rappels = (reglages.rappels || []).length;
-  if (rappels) embed.addFields({ name: `${E('cloche')} Rappels`, value: `> ${rappels} rappel${rappels > 1 ? 's' : ''} : \`/rappel\` pour les voir, les changer ou les enlever` });
+  if (rappels) embed.addFields({ name: `${E('cloche')} Rappels`, value: `> ${rappels} rappel${rappels > 1 ? 's' : ''} : « Poser ici… » > Voir les rappels, pour les changer ou les enlever` });
   return embed;
 }
 
-/** Tous les réglages dans un seul encart : la vue d'ensemble, et le menu qui ouvre chaque fiche */
+/**
+ * Le tableau de bord de /poulpi : la vue d'ensemble des réglages, le menu « Poser ici… »
+ * (commands/poulpi.js), le menu des réglages, et les boutons du bas.
+ */
 function tout(reglages, guild) {
+  const Poulpi = require('./poulpi'); // ici et pas en haut : poulpi.js charge ce fichier-ci
   const menu = new StringSelectMenuBuilder()
     .setCustomId('cfg:menu')
-    .setPlaceholder('Choisis le réglage à changer')
-    .addOptions([
-      ...Object.entries(SECTIONS).map(([cle, section]) => ({ label: section.titre, value: cle, description: court(section.description.split('・').pop(), 100), emoji: E(section.icone) })),
-      { label: 'Commandes', value: CLE_COMMANDES, description: 'Activer ou désactiver une commande sur ce serveur', emoji: E('cadenas') },
-    ]);
-  const boutons = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('cfg:reset').setLabel('Tout remettre par défaut').setStyle(ButtonStyle.Secondary));
-  return { content: '', embeds: [vueDEnsemble(reglages, guild)], components: [new ActionRowBuilder().addComponents(menu), boutons], allowedMentions: { parse: [] } };
+    .setPlaceholder('Régler… (le réglage à changer)')
+    .addOptions(Object.entries(SECTIONS).map(([cle, section]) => ({ label: section.titre, value: cle, description: court(section.description.split('・').pop(), 100), emoji: E(section.icone) })));
+  const boutons = new ActionRowBuilder().addComponents(
+    ...Poulpi.boutonsLiens(guild.client),
+    new ButtonBuilder().setCustomId('cfg:reset').setLabel('Tout remettre par défaut').setStyle(ButtonStyle.Secondary),
+  );
+  return {
+    content: '',
+    embeds: [vueDEnsemble(reglages, guild)],
+    components: [new ActionRowBuilder().addComponents(Poulpi.menuPoser()), new ActionRowBuilder().addComponents(menu), boutons],
+    allowedMentions: { parse: [] },
+  };
 }
 
 /* ═══════════ Tout remettre par défaut ═══════════ */
 function demandeDeReset() {
   return {
-    content: `${E('interdit')} **Tout remettre par défaut ?**\n> Couleur, pied, images, bienvenue, suggestions, tickets, logs, signalement, partenariats (règlement et pub compris), règlement du serveur, commandes désactivées, rappels : tout sera effacé.\n> Les panneaux déjà posés restent en place.`,
+    content: `${E('interdit')} **Tout remettre par défaut ?**\n> Couleur, pied, images, bienvenue, suggestions, tickets, logs, signalement, partenariats (règlement et pub compris), règlement du serveur, rappels : tout sera effacé.\n> Les panneaux déjà posés restent en place.`,
     components: [new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId('cfg:resetok').setLabel('Oui, tout remettre par défaut').setStyle(ButtonStyle.Danger),
       new ButtonBuilder().setCustomId('cfg:annuler').setLabel('Annuler').setStyle(ButtonStyle.Secondary),
@@ -742,13 +679,6 @@ async function composant(interaction, [action, quoi, option]) {
     else if (action === 's') await saisieEnvoyee(interaction, quoi);
     else if (action === 'tout') await remplacer(interaction, tout(reglages, guild));
     else if (action === 'menu' && SECTIONS[interaction.values?.[0]]) await remplacer(interaction, fiche(interaction.values[0], reglages, guild));
-    else if (action === 'menu' && interaction.values?.[0] === CLE_COMMANDES) await remplacer(interaction, ficheCommandes(reglages));
-    else if (action === 'cmd') await commandesChoisies(interaction, quoi);
-    else if (action === 'cmdraz') {
-      await accuser(interaction);
-      await enregistrer(interaction, { commandesCoupees: [] });
-      await remplacer(interaction, ficheCommandes(interaction.reglages, { note: `${E('ok')} Toutes mes commandes sont de nouveau actives sur ce serveur.` }));
-    }
     else if (action === 'sel') await menuChoisi(interaction, quoi, option);
     else if (action === 'saisir' && SECTIONS[quoi] && optionsEcrites(SECTIONS[quoi]).length) await interaction.showModal(formulaireCourt(quoi, reglages));
     else if (action === 'reset') await remplacer(interaction, { ...demandeDeReset(), embeds: [] });
@@ -779,14 +709,13 @@ async function composant(interaction, [action, quoi, option]) {
 }
 
 module.exports = {
-  commandes: [{ data, execute, categorie: 'Réglages' }],
+  // Plus de commande « / » : les réglages s'ouvrent depuis /poulpi (menu « Régler… »)
+  commandes: [],
+  execute,
   composants: { cfg: composant },
   SECTIONS,
   FORMULAIRES,
   lireValeur,
   fiche,
-  ficheCommandes,
-  pagesDeCommandes,
   tout,
-  desactivables,
 };

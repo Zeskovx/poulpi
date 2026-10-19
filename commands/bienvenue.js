@@ -2,7 +2,7 @@
 //  bienvenue.js — /bienvenue : l'aperçu du message d'arrivée
 //
 //  Montre, à la personne qui tape la commande seulement, le message que
-//  recevra un nouveau membre : celui réglé avec /config (« Bienvenue ») (salon,
+//  recevra un nouveau membre : celui réglé avec /poulpi (« Bienvenue ») (salon,
 //  message, image, couleur), ou le message d'origine.
 //
 //  Le vrai message part tout seul à l'arrivée d'un membre (index.js et
@@ -24,10 +24,10 @@ const data = new SlashCommandBuilder()
 /** Où en est la bienvenue sur ce serveur, en une phrase */
 function etat(interaction) {
   const { reglages, guild } = interaction;
-  if (!Bienvenue.possible(interaction.client)) return `${E('non')} Pour l'instant, je ne suis pas prévenu des arrivées : aucun message de bienvenue ne peut partir. C'est un réglage du bot lui-même, que seule la personne qui l'héberge peut changer (demande de l'aide avec \`/help\`). Voici le message prévu :`;
-  if (!reglages.bienvenue.salon) return `${E('salut')} La bienvenue n'est pas encore activée : choisis son salon avec \`/config\` (réglage « Bienvenue »). Voici le message qui serait envoyé :`;
+  if (!Bienvenue.possible(interaction.client)) return `${E('non')} Pour l'instant, je ne suis pas prévenu des arrivées : aucun message de bienvenue ne peut partir. C'est un réglage du bot lui-même, que seule la personne qui l'héberge peut changer (demande de l'aide avec \`/poulpi\`). Voici le message prévu :`;
+  if (!reglages.bienvenue.salon) return `${E('salut')} La bienvenue n'est pas encore activée : choisis son salon avec \`/poulpi\` (réglage « Bienvenue »). Voici le message qui serait envoyé :`;
   const salon = Bienvenue.salon(guild, reglages);
-  if (!salon) return `${E('non')} Je ne peux pas écrire dans le salon de bienvenue (supprimé, ou il me manque « Voir le salon », « Envoyer des messages » ou « Intégrer des liens »). Corrige-le avec \`/config\` (réglage « Bienvenue »). Voici le message prévu :`;
+  if (!salon) return `${E('non')} Je ne peux pas écrire dans le salon de bienvenue (supprimé, ou il me manque « Voir le salon », « Envoyer des messages » ou « Intégrer des liens »). Corrige-le avec \`/poulpi\` (réglage « Bienvenue »). Voici le message prévu :`;
   return `${E('salut')} Voici ce que verra un nouveau membre dans ${salon} :`;
 }
 
@@ -46,4 +46,5 @@ async function execute(interaction) {
   await Habillage.completer(interaction, { content: etat(interaction), ...apercu }, { motif: Bienvenue.motif(interaction.reglages), image });
 }
 
-module.exports = { commandes: [{ data, execute, categorie: 'Serveur' }] };
+// Plus de commande « / » : l'aperçu s'ouvre depuis /poulpi (« Poser ici… »)
+module.exports = { commandes: [], execute };

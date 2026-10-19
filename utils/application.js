@@ -33,17 +33,13 @@ const PERMISSIONS = [
   PermissionFlagsBits.AddReactions,
   PermissionFlagsBits.UseExternalEmojis,
   PermissionFlagsBits.ManageRoles,
-  // Pour les tickets et les partenariats (un salon privé par demande), /clear, et le salon piège
+  // Pour les tickets et les partenariats (un salon privé par demande), et le salon piège
   // (supprimer le message, marquer le sujet du salon)
   PermissionFlagsBits.ManageChannels,
   PermissionFlagsBits.ManageMessages,
-  // Pour la modération : /timeout, /kick, /ban (et le salon piège, qui bannit)
-  PermissionFlagsBits.ModerateMembers,
-  PermissionFlagsBits.KickMembers,
+  // Pour le salon piège, qui bannit qui y écrit. (Depuis la 5.0, plus de modération ni
+  // d'ajout d'émojis : ni exclure, ni rendre muet, ni gérer les émojis.)
   PermissionFlagsBits.BanMembers,
-  // Pour /emoji-ajouter (selon la version de discord.js, la permission porte l'un ou l'autre nom)
-  PermissionFlagsBits.CreateGuildExpressions,
-  PermissionFlagsBits.ManageGuildExpressions ?? PermissionFlagsBits.ManageEmojisAndStickers,
   // Pour les présentations et les suggestions (un fil sous chaque fiche, sous chaque idée),
   // et pour fermer les tickets des anciens panneaux, qui étaient des fils privés
   PermissionFlagsBits.CreatePublicThreads,

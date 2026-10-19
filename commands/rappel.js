@@ -79,7 +79,7 @@ function liste(reglages, guild, { note = '' } = {}) {
     `## ${E('cloche')} Les rappels de ce serveur`,
     ...(lignes.length ? lignes : ["> Aucun rappel pour l'instant."]),
     '',
-    'Pour en poser un : `/rappel` avec `heures`, dans le salon voulu (2 heures : le rythme du `/bump` de Disboard). Ajoute `role` pour prévenir un rôle.',
+    'Pour en poser un : `/poulpi` > « Poser ici… » > Rappel, dans le salon voulu (2 heures : le rythme du `/bump` de Disboard), avec un rôle à prévenir si tu veux.',
     ...(rappels.length ? ['Un seul rappel par salon : relance la commande dans le même salon pour le changer. Pour en enlever un : le menu ci-dessous.'] : []),
   ].join('\n');
   if (!rappels.length) return { content: texte, components: [], allowedMentions: { parse: [] } };
@@ -123,7 +123,7 @@ async function enleverIci(interaction) {
   }
   await direEnPrive(interaction, retire
     ? `${E('ok')} Rappel enlevé de <#${interaction.channelId}> : il ne reviendra plus.`
-    : `${E('non')} Il n'y a pas de rappel dans ce salon. Pour voir ceux du serveur : \`/rappel\` sans rien écrire.`);
+    : `${E('non')} Il n'y a pas de rappel dans ce salon. Pour voir ceux du serveur : \`/poulpi\` > « Poser ici… » > Voir les rappels.`);
 }
 
 /* ─────────── Poser un rappel ─────────── */
@@ -180,7 +180,7 @@ async function execute(interaction) {
   }
   const deja = Rappels.trouver(interaction.reglages, salon.id);
   if (!deja && (interaction.reglages.rappels || []).length >= Rappels.MAX_PAR_SERVEUR) {
-    await refuser(interaction, `Ce serveur a déjà ${Rappels.MAX_PAR_SERVEUR} rappels : arrête-en un avec \`/rappel\` (sans rien écrire) avant d'en poser un autre.`);
+    await refuser(interaction, `Ce serveur a déjà ${Rappels.MAX_PAR_SERVEUR} rappels : arrête-en un (\`/poulpi\` > « Poser ici… » > Voir les rappels) avant d'en poser un autre.`);
     return;
   }
   // Le texte déjà écrit pour ce salon est proposé de nouveau ; sinon celui d'origine
@@ -192,7 +192,7 @@ async function enregistrer(interaction, [heuresEcrites, roleId]) {
   const { guild, channel: salon } = interaction;
   const heures = parseInt(heuresEcrites, 10);
   if (!Number.isInteger(heures) || heures < 1 || heures > Rappels.HEURES_MAX || !salon || !SALONS_TEXTE.includes(salon.type)) {
-    await refuser(interaction, 'Ce formulaire ne correspond plus à rien : relance `/rappel`.');
+    await refuser(interaction, 'Ce formulaire ne correspond plus à rien : rouvre `/poulpi`.');
     return;
   }
   let texte = '';
@@ -231,7 +231,7 @@ async function enregistrer(interaction, [heuresEcrites, roleId]) {
       : '',
     "> Si personne n'a écrit depuis le rappel précédent, je le remplace au lieu de les empiler.",
     `> ${E('fusee')} **Disboard** : dès que quelqu'un fait \`/bump\` dans ce salon, le compte à rebours repart de ce bump. Le rappel arrive ${Rappels.duree(heures)} après, une seule fois, puis attend le bump suivant.`,
-    'Pour l\'enlever : le bouton ci-dessous, ou `/rappel` avec l\'option `action`. Pour les voir tous : `/rappel` sans rien écrire.',
+    'Pour l\'enlever : le bouton ci-dessous. Pour les voir tous : `/poulpi` > « Poser ici… » > Voir les rappels.',
   ];
   const boutons = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId(`rappel:t:${salon.id}`).setLabel('Envoyer un rappel maintenant').setEmoji(E('cloche')).setStyle(ButtonStyle.Secondary),
@@ -319,11 +319,13 @@ async function aiguiller(interaction, [action, ...suite]) {
   else if (action === 'd') await remplacer(interaction, question(await Reglages.lire(interaction.guildId)));
   else if (action === 'z') await toutEnlever(interaction);
   else if (action === 'n') await remplacer(interaction, { content: `${E('ok')} Rien n'a changé : tes rappels sont toujours là.`, components: [], allowedMentions: { parse: [] } });
-  else await refuser(interaction, 'Ce bouton ne correspond plus à rien : relance `/rappel`.');
+  else await refuser(interaction, 'Ce bouton ne correspond plus à rien : rouvre `/poulpi`.');
 }
 
 module.exports = {
-  commandes: [{ data, execute, categorie: 'Serveur' }],
+  // Plus de commande « / » : tout se pose et se règle depuis /poulpi
+  commandes: [],
+  execute,
   composants: { rappel: aiguiller },
   liste,
   formulaire,

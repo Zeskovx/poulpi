@@ -4,7 +4,7 @@
 //  /panel-reglement   poste le règlement dans le salon
 //
 //  Le texte, son titre et le rôle donné à qui l'accepte se règlent avec
-//  /config (« Règlement du serveur »). Si un rôle est réglé, un bouton « J'accepte le
+//  /poulpi (« Règlement du serveur »). Si un rôle est réglé, un bouton « J'accepte le
 //  règlement » le donne à qui clique (il ne le reprend jamais).
 //
 //  Rien n'est gardé sur les membres : le rôle est inscrit dans le bouton
@@ -50,7 +50,7 @@ async function execute(interaction) {
   }
   const r = interaction.reglages.reglement;
   if (!r.texte) {
-    await refuser(interaction, "Le règlement n'est pas encore écrit. Écris-le d'abord avec `/config` (réglage « Règlement du serveur ») : tout se fait dans un formulaire.");
+    await refuser(interaction, "Le règlement n'est pas encore écrit. Écris-le d'abord avec `/poulpi` (réglage « Règlement du serveur ») : tout se fait dans un formulaire.");
     return;
   }
   const probleme = empechement(interaction, salon, PermissionFlagsBits.ManageMessages, 'Gérer les messages');
@@ -61,13 +61,13 @@ async function execute(interaction) {
   // Le rôle donné à l'acceptation : jamais un rôle à pouvoirs, et le bot doit pouvoir le donner
   const role = r.role ? interaction.guild.roles.cache.get(r.role) : null;
   if (r.role && !role) {
-    await refuser(interaction, "Le rôle réglé pour ce règlement n'existe plus. Choisis-en un autre avec `/config` (réglage « Règlement du serveur »).");
+    await refuser(interaction, "Le rôle réglé pour ce règlement n'existe plus. Choisis-en un autre avec `/poulpi` (réglage « Règlement du serveur »).");
     return;
   }
   if (role) {
     const raison = interaction.guild.members.me?.permissions.has(PermissionFlagsBits.ManageRoles) ? refusDuRole(role) : 'il me manque la permission « Gérer les rôles »';
     if (raison) {
-      await refuser(interaction, `Je ne peux pas donner **${brut(role.name.slice(0, 40))}** : ${raison}. Corrige cela, ou choisis un autre rôle avec \`/config\` (réglage « Règlement du serveur »).`);
+      await refuser(interaction, `Je ne peux pas donner **${brut(role.name.slice(0, 40))}** : ${raison}. Corrige cela, ou choisis un autre rôle avec \`/poulpi\` (réglage « Règlement du serveur »).`);
       return;
     }
   }
@@ -79,7 +79,7 @@ async function execute(interaction) {
       interaction,
       `${E('ok')} Règlement posté : ${message.url}\n` +
         (role ? `Le bouton donne le rôle **${brut(role.name.slice(0, 40))}** à qui accepte.\n` : 'Sans rôle réglé, il est posté sans bouton.\n') +
-        'Pour changer son texte ou son rôle : `/config` (réglage « Règlement du serveur »), puis repose-le.' +
+        'Pour changer son texte ou son rôle : `/poulpi` (réglage « Règlement du serveur »), puis repose-le.' +
         (sansImages ? `\n${sansImages}` : ''),
     );
   } catch (e) {
@@ -115,7 +115,9 @@ async function accepter(interaction, [roleId]) {
 }
 
 module.exports = {
-  commandes: [{ data, execute, categorie: 'Panneaux' }],
+  // Plus de commande « / » : tout se pose et se règle depuis /poulpi
+  commandes: [],
+  execute,
   composants: { regle: accepter },
   TITRE,
   panneau,

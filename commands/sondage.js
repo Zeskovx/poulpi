@@ -77,4 +77,5 @@ async function execute(interaction) {
   }
 }
 
-module.exports = { commandes: [{ data, execute, categorie: 'Communauté' }], CHIFFRES, lireChoix };
+// Plus de commande « / » : le sondage s'écrit dans le formulaire de /poulpi
+module.exports = { commandes: [], execute, CHIFFRES, lireChoix };
